@@ -1489,11 +1489,27 @@ async function pushDirectToCloud(){
   }
 }
 
+function doBackup(){
+  let c=getCurPlot();
+  let s=JSON.stringify({
+    siteTag:'WEB_1',
+    siteName:'บัญชีขายขี้ยาง (เว็บ 1)',
+    appVer:APP_VER,appHash:APP_HASH,adminHash:ADMIN_HASH,
+    actLogs:ACT_LOGS,devices:DEVICES,plots:PLOTS,W:c.W,H:c.H
+  });
+  $('bkBox').value=s;
+  navigator.clipboard.writeText(s);
+  alert("✅ คัดลอกข้อมูลสำรองของ [เว็บ 1] เรียบร้อยแล้ว!");
+}
 
-function doBackup(){let c=getCurPlot(),s=JSON.stringify({appVer:APP_VER,appHash:APP_HASH,adminHash:ADMIN_HASH,actLogs:ACT_LOGS,devices:DEVICES,plots:PLOTS,W:c.W,H:c.H});$('bkBox').value=s;navigator.clipboard.writeText(s);alert("คัดลอกสำรองแล้ว!");}
 async function doRestore(){
   try{
-    let d=JSON.parse($('bkBox').value);if(!confirm("⚠️ เขียนทับข้อมูลทั้งหมด?"))return;
+    let d=JSON.parse($('bkBox').value);
+    if(d.siteTag&&d.siteTag!=='WEB_1'){
+      let fromName=d.siteName||d.siteTag;
+      return alert(`⛔ กู้คืนไม่ได้!\nรหัสสำรองนี้เป็นของ "${fromName}"\nกรุณาใช้รหัสสำรองของ [เว็บ 1] เท่านั้นครับ`);
+    }
+    if(!confirm("⚠️ ยืนยันเขียนทับข้อมูลทั้งหมดของ [เว็บ 1] ด้วยข้อมูลสำรองนี้?"))return;
     if(d.appVer){APP_VER=d.appVer;ls.setItem('rbAppVer',APP_VER);}
     if(d.appHash||d.appPin){APP_HASH=d.appHash?String(d.appHash).toLowerCase():await hashPin(d.appPin);ls.setItem('rbAppHash',APP_HASH);ls.setItem('rbAuthHash',APP_HASH);ls.removeItem('rbCustomPin');ls.removeItem('rbAuth');}
     if(d.adminHash||d.adminPin){ADMIN_HASH=d.adminHash?String(d.adminHash).toLowerCase():await hashPin(d.adminPin);ls.setItem('rbAdmHash',ADMIN_HASH);ls.removeItem('rbAdminPin');}
@@ -1503,12 +1519,13 @@ async function doRestore(){
     else if(d.W&&d.H){PLOTS=normPlots([{id:'plot_1',name:'แปลงที่ 1',hidden:false,W:d.W,H:d.H.map(x=>({...x,wid:x.wid||(d.W[x.wi]?d.W[x.wi].id:1)}))}]);curPlotId='plot_1';}
     else throw 0;
     ['rbDirty','rbDelRids','rbEditRids','rbNewPids','rbDelPids','rbEditPids','rbDelDevs'].forEach(k=>ls.removeItem(k));
-    ls.setItem('rbPlotsV1',JSON.stringify(PLOTS));ls.setItem('rbCurPlotId',curPlotId);addActLog(`📥 กู้คืนข้อมูลทั้งระบบ`);
+    ls.setItem('rbPlotsV1',JSON.stringify(PLOTS));ls.setItem('rbCurPlotId',curPlotId);addActLog(`📥 กู้คืนข้อมูลทั้งระบบ (เว็บ 1)`);
     let curP=getCurPlot();
     await fetch(FB_URL,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({appVer:APP_VER,appHash:APP_HASH,adminHash:ADMIN_HASH,actLogs:ACT_LOGS,devices:DEVICES,plots:PLOTS,W:curP.W,H:curP.H})});
-    init();renderWList();fillPersonDropdown();closeAdminPanel();alert("กู้คืนข้อมูลสำเร็จ!");tab(1);
-  }catch(e){alert("รหัสข้อมูลสำรองไม่ถูกต้อง");}
+    init();renderWList();fillPersonDropdown();closeAdminPanel();alert("✅ กู้คืนข้อมูล [เว็บ 1] สำเร็จ!");tab(1);
+  }catch(e){alert("❌ รหัสข้อมูลสำรองไม่ถูกต้อง");}
 }
+
 if(ls.getItem('rbAuthHash')===APP_HASH){
   ensureDeviceName();$('loginBox').classList.add('hide');$('appMain').classList.remove('hide');
   init();syncCloud(0);pingDeviceOnline();
