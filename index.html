@@ -82,6 +82,13 @@ th{background:#e8f5e9;text-align:center}
 .log-item:last-child{border-bottom:0}
 .log-time{color:#546e7a;font-size:11px;display:block}
 .hide{display:none!important}
+/* จัดลำดับเมนูใหม่เฉพาะโหมดผู้ดู */
+.viewer-nav #m5 { order: 1; } /* ประวัติรายวัน */
+.viewer-nav #m4 { order: 2; } /* ดูยอดรายคน */
+.viewer-nav #m3 { order: 3; } /* สรุปรายปี */
+.viewer-nav #m2 { order: 4; } /* ยอดสะสมคนงาน */
+.viewer-nav #m6 { order: 5; grid-column: span 2; } /* พิมพ์สลิป (ขยายเต็มแถวล่างสุดให้สมดุล) */
+
 .ios-alert-overlay{position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.45);z-index:99999;display:flex;justify-content:center;align-items:center;padding:16px}
 .ios-alert-box{width:100%;max-width:290px;background:rgba(44,44,46,0.96);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border-radius:14px;overflow:hidden;box-shadow:0 8px 24px rgba(0,0,0,0.35);text-align:center;animation:iosPop 0.18s ease-out}
 @keyframes iosPop{0%{transform:scale(1.12);opacity:0}100%{transform:scale(1);opacity:1}}
@@ -363,12 +370,14 @@ function applyRoleUI(){
     if($('viewerNameTag'))$('viewerNameTag').innerText=v?v.name:(ls.getItem('rbViewerName')||'ผู้ดู');
   }
   $('m1')?.classList.toggle('hide',vw);
+  $('m1')?.parentElement?.classList.toggle('viewer-nav',vw);
   if($('m2'))$('m2').innerText=vw?'💰 ยอดสะสมคนงาน':'💰 คนงาน/สะสม';
   if($('p2Title'))$('p2Title').innerText=vw?'💰 ยอดสะสมคงเหลือคนงาน':'💰 จัดการรายชื่อ/สะสม';
   $('wManageBtns')?.classList.toggle('hide',vw);
   $('adminToggleWrap')?.classList.toggle('hide',vw);
   if(vw)closeAdminPanel();
 }
+
 const normPin=s=>String(s||"").trim().replace(/[๐-๙]/g,c=>"๐๑๒๓๔๕๖๗๘๙".indexOf(c));
 const isSha256=s=>/^[a-f0-9]{64}$/i.test(String(s||""));
 
@@ -1324,31 +1333,17 @@ function saveSlipPdf(){
   setTimeout(()=>{f.contentWindow.focus();f.contentWindow.print();},200);
 }
 function renderDaily(){
-  let y=$('dYrSel').value,m=$('dMoSel').value,dm=new Map(),tw=0,tt=0,ts=0,tp=0;$('dailyDetail').innerHTML="";
+  let y=$('dYrSel').value,m=$('dMoSel').value,dm=new Map(),tw=0,tt=0;$('dailyDetail').innerHTML="";
   getH().forEach(x=>{
     let d=new Date(x.d);
     if(!isNaN(d)&&(y==='all'||d.getFullYear()==y)&&(m==='all'||d.getMonth()==m)){
-      if(!dm.has(x.d))dm.set(x.d,{d:x.d,wids:new Set(),w:0,t:0,s:0,p:0});
-      let r=dm.get(x.d);
-      r.wids.add(x.wid);
-      r.w+=x.w;
-      r.t+=x.t;
-      r.s+=x.s;
-      r.p+=x.p;
-      tw+=x.w;
-      tt+=x.t;
-      ts+=x.s;
-      tp+=x.p;
+      if(!dm.has(x.d))dm.set(x.d,{d:x.d,wids:new Set(),w:0,t:0});
+      let r=dm.get(x.d);r.wids.add(x.wid);r.w+=x.w;r.t+=x.t;tw+=x.w;tt+=x.t;
     }
   });
   let days=[...dm.values()].sort((a,b)=>b.d.localeCompare(a.d));
-  let totRem=tt-ts-tp;
-  $('dailySum').innerHTML=days.length?`<p style="font-size:14px;color:#555;margin:6px 0">* แตะที่วันที่เพื่อดูรายชื่อคนงานที่มาขาย</p><div style="overflow-x:auto;width:100%"><table><tr><th>วันที่ขาย</th><th>คนงาน</th><th>นน.(กก.)</th><th>ยอดขาย</th><th>จ่ายคนงาน</th><th>คงเหลือ</th></tr>`+days.map(r=>{
-    let rem=r.t-r.s-r.p;
-    return`<tr class="click-row" onclick="showDayDetail('${r.d}')"><td style="text-align:center;color:#1565c0;text-decoration:underline"><b>${fmtThaiDate(r.d,true)}</b></td><td style="text-align:center">${r.wids.size} คน</td><td>${r.w.toLocaleString()}</td><td>${r.t.toLocaleString()}</td><td>${r.p.toLocaleString()}</td><td><b>${rem.toLocaleString()}</b></td></tr>`;
-  }).join('')+`<tr style="background:#fffde7;font-weight:bold"><td colspan="2" style="text-align:center">รวม (${days.length} วัน)</td><td>${tw.toLocaleString()}</td><td>${tt.toLocaleString()}</td><td>${tp.toLocaleString()}</td><td>${totRem.toLocaleString()}</td></tr></table></div>`:`<p style="color:#666;text-align:center;margin-top:15px">ไม่มีประวัติการขาย</p>`;
+  $('dailySum').innerHTML=days.length?`<p style="font-size:14px;color:#555;margin:6px 0">* แตะที่วันที่เพื่อดูรายชื่อคนงานที่มาขาย</p><table><tr><th>วันที่ขาย</th><th>คนงาน</th><th>น้ำหนักรวม (กก.)</th><th>ยอดขายก่อนหัก</th></tr>`+days.map(r=>`<tr class="click-row" onclick="showDayDetail('${r.d}')"><td style="text-align:center;color:#1565c0;text-decoration:underline"><b>${fmtThaiDate(r.d,true)}</b></td><td style="text-align:center">${r.wids.size} คน</td><td>${r.w.toLocaleString()}</td><td><b>${r.t.toLocaleString()}</b></td></tr>`).join('')+`<tr style="background:#fffde7;font-weight:bold"><td colspan="2" style="text-align:center">รวม (${days.length} วัน)</td><td>${tw.toLocaleString()}</td><td>${tt.toLocaleString()}</td></tr></table>`:`<p style="color:#666;text-align:center;margin-top:15px">ไม่มีประวัติการขาย</p>`;
 }
-
 function showDayDetail(dateStr){
   let W=getW(),list=[],vw=isViewerMode();
   getH().forEach((x,idx)=>{if(x.d===dateStr){let w=W.find(w=>w.id===x.wid);list.push({...x,idx,name:w?w.n:(stripNum(x.wn)||`คนงาน ${x.wid}`)});}});
