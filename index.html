@@ -136,7 +136,7 @@ th{background:#e8f5e9;text-align:center}
 <div id="syncStatus" class="sync-bar">⏳ กำลังเชื่อมต่อฐานข้อมูลออนไลน์...</div>
 <button type="button" class="lock-btn" onclick="lockApp()">🔒 ล็อก</button>
 </div>
-<div id="viewerBanner" class="viewer-banner hide">👁️ โหมดผู้ดู (<span id="viewerNameTag"></span>) — ดูข้อมูลได้อย่างเดียว</div>
+<div id="viewerBanner" class="viewer-banner hide">👁️ โหมดผู้ดู</div>
 <div id="plotBar" class="plot-bar hide">
 <span>🌳 แปลง:</span>
 <select id="plotSel" onchange="switchPlot(this.value)"></select>
@@ -222,7 +222,7 @@ th{background:#e8f5e9;text-align:center}
 <div id="hiddenPlotsBox" style="margin-top:8px"></div>
 </div>
 <div class="admin-sec">
-<h3>👁️ จัดการรหัสผู้ดู (ดูได้อย่างเดียว)</h3>
+<h3>👁️ จัดการรหัสผู้ดู </h3>
 <div style="display:grid;grid-template-columns:minmax(0,1fr) 115px;gap:6px">
 <input type="text" id="newViewerName" style="font-size:15px;padding:8px" placeholder="ชื่อผู้ดู (เช่น ลุงสม)">
 <input type="text" inputmode="numeric" id="newViewerPin" style="font-size:15px;padding:8px" placeholder="รหัส 4+ หลัก">
@@ -537,8 +537,9 @@ function renderViewerList(){
     box.innerHTML=`<p style="font-size:13px;color:#78909c;margin:4px 0">ยังไม่มีรหัสผู้ดู</p>`;
     return;
   }
-  box.innerHTML=VIEWERS.map(v=>`<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;padding:8px;border:1px solid #90caf9;background:#e3f2fd;border-radius:6px;margin-bottom:6px"><div><b style="color:#0d47a1;font-size:15px">👁️ ${v.name}</b><div style="font-size:11px;color:#546e7a">สิทธิ์: ดูได้อย่างเดียว • เข้ารหัสปลอดภัยแล้ว</div></div><button type="button" class="br" style="width:auto;margin:0;padding:6px 10px;font-size:13px;white-space:nowrap" onclick="delViewerUser('${v.id}')">🗑️ ลบผู้ดู</button></div>`).join('');
+  box.innerHTML=VIEWERS.map(v=>`<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;padding:8px;border:1px solid #90caf9;background:#e3f2fd;border-radius:6px;margin-bottom:6px"><div><b style="color:#0d47a1;font-size:15px">👁️ ${v.name}</b><div style="font-size:11px;color:#546e7a">เข้ารหัสปลอดภัยแล้ว</div></div><button type="button" class="br" style="width:auto;margin:0;padding:6px 10px;font-size:13px;white-space:nowrap" onclick="delViewerUser('${v.id}')">🗑️ ลบผู้ดู</button></div>`).join('');
 }
+
 async function addViewerUser(){
   let nm=String($('newViewerName')?.value||"").trim();
   let pin=normPin($('newViewerPin')?.value||"");
