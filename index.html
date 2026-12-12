@@ -1150,8 +1150,32 @@ function tab(n){
   if(n==6)initSlipPage();
 }
 function renderWList(){
-  $('wList').innerHTML=getW().map((x,i)=>`<div class="w-card"><div class="w-top"><input id="en${i}" value="${x.n}" placeholder="ชื่อคนงาน"><button type="button" class="br" style="margin:0;padding:8px" onclick="delW(${i})">🗑️ ลบ</button></div><label style="font-size:15px;margin:2px 0">ยอดสะสมคงเหลือ (บาท)</label><input type="number" step="0.01" id="es${i}" class="yel" value="${Math.round((+x.s||0)*100)/100}"></div>`).join('');
+  $('wList').innerHTML=getW().map((x,i)=>`<div class="w-card"><div class="w-top"><input id="en${i}" value="${x.n}" placeholder="ชื่อคนงาน"><button type="button" class="br" style="margin:0;padding:8px" onclick="delW(${i})">🗑️ ลบ</button></div><label style="font-size:15px;margin:2px 0">ยอดสะสมคงเหลือ (บาท)</label><div style="display:flex;gap:6px;align-items:center"><input type="number" step="0.01" id="es${i}" class="yel" value="${Math.round((+x.s||0)*100)/100}"><button type="button" class="bo" style="width:auto;margin:0;padding:10px 12px;white-space:nowrap" onclick="paySav(${i})">💸 จ่ายสะสม</button></div></div>`).join('');
 }
+
+function paySav(i){
+  syncWInputs();
+  let W=getW(),w=W[i];
+  if(!w)return;
+  let curS=Math.round((+w.s||0)*100)/100;
+  if(curS<=0)return showIosAlert(`${w.n} ไม่มียอดสะสมคงเหลือครับ`);
+  let inp=prompt(`💸 จ่ายเงินสะสมให้ "${w.n}"\nยอดสะสมคงเหลือปัจจุบัน: ${curS.toLocaleString()} บาท\n\nกรอกจำนวนเงินที่ต้องการจ่าย (บาท):`,curS);
+  if(inp===null)return;
+  let payAmt=Math.round((+inp||0)*100)/100;
+  if(payAmt<=0)return showIosAlert("กรุณากรอกจำนวนเงินที่มากกว่า 0 ครับ");
+  if(payAmt>curS)return showIosAlert(`ยอดจ่ายเกินยอดสะสมคงเหลือ (${curS.toLocaleString()} บาท)`);
+  let remS=Math.round((curS-payAmt)*100)/100;
+  if(!confirm(`ยืนยันจ่ายเงินสะสมให้ "${w.n}"\n• จ่ายออก: ${payAmt.toLocaleString()} บาท\n• สะสมคงเหลือใหม่: ${remS.toLocaleString()} บาท`))return;
+  w.s=remS;
+  markEditRid('w_'+w.id);
+  addActLog(`💸 [${getCurPlot().name}] จ่ายเงินสะสมให้ ${w.n}: ${payAmt.toLocaleString()} บาท (คงเหลือ ${remS.toLocaleString()} บาท)`);
+  saveAllData();
+  init();
+  renderWList();
+  showIosAlert(`จ่ายเงินสะสมให้ ${w.n}\nจำนวน ${payAmt.toLocaleString()} บาท เรียบร้อย!\n(คงเหลือ ${remS.toLocaleString()} บาท)`);
+}
+
+
 function syncWInputs(){getW().forEach((x,i)=>{let a=$('en'+i),b=$('es'+i);if(a)x.n=stripNum(a.value)||a.value;if(b)x.s=+b.value||0;});}
 function addW(){syncWInputs();let W=getW(),c=W.length+1,nm=`คนงานใหม่ ${c}`;while(W.some(x=>x.n.toLowerCase()===nm.toLowerCase()))nm=`คนงานใหม่ ${++c}`;W.push({id:Date.now(),n:nm,s:0});renderWList();}
 function delW(i){
