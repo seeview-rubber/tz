@@ -1057,7 +1057,8 @@ function init(){
   $('wSel').value=W[v]?v:0;
   let curMo=$('dMoSel').value;
   $('dMoSel').innerHTML=`<option value="all">ทุกเดือน</option>`+MF.map((m,i)=>`<option value="${i}">${m}</option>`).join('');
-  $('dMoSel').value=curMo!==""?curMo:"all";calc(0);
+  let nowMo=new Date(Date.now()+7*3600000).getMonth();
+  $('dMoSel').value=curMo!==""?curMo:nowMo;calc(0);
 }
 
 document.addEventListener('keydown',e=>{
