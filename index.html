@@ -35,13 +35,13 @@ th{background:#e8f5e9;text-align:center}
   table{font-size:15px}
   th,td{padding:8px 6px}
 }
-
 .w-card{border:1px solid #ddd;padding:10px;border-radius:8px;margin-bottom:10px;background:#fafafa}
 .w-top{display:grid;grid-template-columns:minmax(0,1fr) 70px;gap:6px;margin-bottom:6px}
 .click-row{cursor:pointer}.click-row:active{background:#e3f2fd}
 .detail-box{margin-top:12px;padding:8px;background:#f9fbe7;border:2px solid #c0ca33;border-radius:8px;overflow-x:auto;max-width:100%}
 .act-sm{width:auto;margin:0;padding:4px 6px;font-size:11px}
 .edit-banner{background:#fff3e0;border:2px solid #ff9800;color:#e65100;padding:10px;border-radius:8px;margin-bottom:12px;font-weight:bold;text-align:center}
+.viewer-banner{background:#e3f2fd;border:2px solid #1565c0;color:#0d47a1;padding:6px 10px;border-radius:8px;margin-bottom:8px;font-weight:bold;text-align:center;font-size:14px}
 .top-bar{display:flex;gap:6px;align-items:center;margin-bottom:8px;min-width:0}
 .sync-bar{flex:1;min-width:0;text-align:center;font-size:12px;padding:6px 4px;border-radius:6px;background:#e8f5e9;color:#1b5e20;font-weight:bold;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .lock-btn{width:auto;flex-shrink:0;margin:0;padding:6px 10px;font-size:13px;background:#455a64}
@@ -97,8 +97,6 @@ th{background:#e8f5e9;text-align:center}
   .slip-page{width:210mm;height:282mm;padding:10mm;display:flex!important;align-items:stretch;justify-content:center;page-break-after:always;break-after:page;overflow:hidden;box-sizing:border-box}
   .slip-page:last-child{page-break-after:auto;break-after:auto}
   .slip-portrait{display:block!important;width:100%;height:100%;margin:0;overflow:visible}
-
-  /* ขยายขนาดตัวอักษรใบสลิปคนงาน */
   .slip-portrait .slip-hdr{font-size:32px;padding:18px 12px}
   .slip-portrait .slip-body{padding:24px 28px}
   .slip-portrait .slip-plot{font-size:22px;margin-bottom:6px}
@@ -107,19 +105,14 @@ th{background:#e8f5e9;text-align:center}
   .slip-portrait .slip-line{font-size:25px;padding:10px 0}
   .slip-portrait .slip-net{font-size:30px;padding-top:16px;border-top:2px solid #999;margin-top:10px}
   .slip-portrait .slip-note{font-size:22px;padding:14px;margin-top:20px}
-
-  /* ขยายขนาดตัวอักษรใบสรุปยอดขายประจำวัน */
   .slip-portrait .sum-grid{gap:12px;margin-bottom:16px}
   .slip-portrait .sum-box{padding:12px 14px}
   .slip-portrait .sum-box span{font-size:17px}
   .slip-portrait .sum-box b{font-size:24px}
   .slip-portrait .sum-tbl{font-size:17px}
   .slip-portrait .sum-tbl th,.slip-portrait .sum-tbl td{padding:9px 6px}
-
   .slip-card{width:100%;height:100%}
 }
-
-
 </style>
 </head>
 <body>
@@ -143,6 +136,7 @@ th{background:#e8f5e9;text-align:center}
 <div id="syncStatus" class="sync-bar">⏳ กำลังเชื่อมต่อฐานข้อมูลออนไลน์...</div>
 <button type="button" class="lock-btn" onclick="lockApp()">🔒 ล็อก</button>
 </div>
+<div id="viewerBanner" class="viewer-banner hide">👁️ โหมดผู้ดู (<span id="viewerNameTag"></span>) — ดูข้อมูลได้อย่างเดียว</div>
 <div id="plotBar" class="plot-bar hide">
 <span>🌳 แปลง:</span>
 <select id="plotSel" onchange="switchPlot(this.value)"></select>
@@ -174,9 +168,6 @@ th{background:#e8f5e9;text-align:center}
 <label style="color:#c62828">รายการหักอื่นๆ (เพิ่มได้หลายรายการ)</label>
 <div id="dedList"></div>
 <button type="button" class="bo" style="padding:7px;font-size:14px;margin-top:4px;margin-bottom:8px" onclick="addDedRow()">➕ เพิ่มรายการหัก (ค่าปุ๋ย / น้ำกรด / อื่นๆ)</button>
-
-
-
 <div class="row"><span>ยอดขายรวม:</span><b id="vTot">0 บ.</b></div>
 <div class="row"><span>รายได้คนงาน:</span><b id="vInc">0 บ.</b></div>
 <label style="color:#e65100">หักสะสม (แก้ตัวเลขได้)</label>
@@ -187,13 +178,15 @@ th{background:#e8f5e9;text-align:center}
 <button type="button" id="btnCancelEdit" class="br hide" onclick="cancelEdit()">❌ ยกเลิกการแก้ไข</button>
 </div>
 <div id="p2" class="box hide no-print">
-<h2>💰 จัดการรายชื่อ/สะสม</h2>
+<h2 id="p2Title">💰 จัดการรายชื่อ/สะสม</h2>
 <div id="wList"></div>
+<div id="wManageBtns">
 <button type="button" class="bb" onclick="addW()">➕ เพิ่มคนงานใหม่</button>
 <button type="button" class="bo" onclick="showDeletedW()">♻️ ดึงคนงานเก่าที่ลบกลับมา</button>
 <div id="delWBox"></div>
 <button type="button" class="bg" onclick="saveW()">💾 บันทึกการแก้ไขทั้งหมด</button>
-<div style="text-align:center;margin-top:24px">
+</div>
+<div id="adminToggleWrap" style="text-align:center;margin-top:24px">
 <span id="btnAdminToggle" style="font-size:12px;color:#999;cursor:pointer" onclick="toggleAdminPanel()">⚙️ ตั้งค่าขั้นสูง</span>
 </div>
 <div id="adminPanel" class="admin-box hide">
@@ -229,9 +222,17 @@ th{background:#e8f5e9;text-align:center}
 <div id="hiddenPlotsBox" style="margin-top:8px"></div>
 </div>
 <div class="admin-sec">
-<h3>📱 ชื่ออุปกรณ์ทั้งหมด</h3>
-<div id="devListBox" style="margin-top:6px;max-height:310px;overflow-y:auto;padding-right:4px">
+<h3>👁️ จัดการรหัสผู้ดู (ดูได้อย่างเดียว)</h3>
+<div style="display:grid;grid-template-columns:minmax(0,1fr) 115px;gap:6px">
+<input type="text" id="newViewerName" style="font-size:15px;padding:8px" placeholder="ชื่อผู้ดู (เช่น ลุงสม)">
+<input type="text" inputmode="numeric" id="newViewerPin" style="font-size:15px;padding:8px" placeholder="รหัส 4+ หลัก">
 </div>
+<button type="button" class="bb" style="font-size:14px" onclick="addViewerUser()">➕ เพิ่มรหัสผู้ดู</button>
+<div id="viewerListBox" style="margin-top:8px"></div>
+</div>
+<div class="admin-sec">
+<h3>📱 ชื่ออุปกรณ์ทั้งหมด</h3>
+<div id="devListBox" style="margin-top:6px;max-height:310px;overflow-y:auto;padding-right:4px"></div>
 </div>
 <div class="admin-sec">
 <h3>🔑 เปลี่ยนรหัสผ่านบัญชี</h3>
@@ -262,7 +263,6 @@ th{background:#e8f5e9;text-align:center}
 <button type="button" class="br" style="font-size:14px" onclick="factoryResetPlot()">3. Factory Reset แปลงนี้</button>
 </div>
 </div>
-
 </div>
 <div id="p3" class="box hide no-print" style="overflow-x:auto">
 <h2>📊 สรุปยอดขายรายปี</h2>
@@ -337,12 +337,37 @@ let APP_VER=ls.getItem('rbAppVer')||'v1';
 let pendingVer="",isReloading=false;
 let APP_HASH=ls.getItem('rbAppHash')||DEF_APP_HASH;
 let ADMIN_HASH=ls.getItem('rbAdmHash')||DEF_ADM_HASH;
+let VIEWERS=JSON.parse(ls.getItem('rbViewers')||'[]');
 let ACT_LOGS=JSON.parse(ls.getItem('rbActLogs')||'[]');
 let DEVICES=JSON.parse(ls.getItem('rbDevices')||'{}');
 let DEV_ID=ls.getItem('rbDevId');
 if(!DEV_ID){
   DEV_ID='dev_'+Date.now()+'_'+Math.floor(Math.random()*1000);
   ls.setItem('rbDevId',DEV_ID);
+}
+const isViewerMode=()=>ls.getItem('rbRole')==='viewer';
+const getCurViewer=()=>VIEWERS.find(v=>v.id===ls.getItem('rbViewerId'))||null;
+function isSessionValid(){
+  if(isViewerMode()){
+    let vh=ls.getItem('rbAuthHash');
+    let vid=ls.getItem('rbViewerId');
+    return !!(vh&&vid&&VIEWERS.some(v=>v.id===vid&&v.hash===vh));
+  }
+  return ls.getItem('rbAuthHash')===APP_HASH;
+}
+function applyRoleUI(){
+  let vw=isViewerMode();
+  $('viewerBanner')?.classList.toggle('hide',!vw);
+  if(vw){
+    let v=getCurViewer();
+    if($('viewerNameTag'))$('viewerNameTag').innerText=v?v.name:(ls.getItem('rbViewerName')||'ผู้ดู');
+  }
+  $('m1')?.classList.toggle('hide',vw);
+  if($('m2'))$('m2').innerText=vw?'💰 ยอดสะสมคนงาน':'💰 คนงาน/สะสม';
+  if($('p2Title'))$('p2Title').innerText=vw?'💰 ยอดสะสมคงเหลือคนงาน':'💰 จัดการรายชื่อ/สะสม';
+  $('wManageBtns')?.classList.toggle('hide',vw);
+  $('adminToggleWrap')?.classList.toggle('hide',vw);
+  if(vw)closeAdminPanel();
 }
 const normPin=s=>String(s||"").trim().replace(/[๐-๙]/g,c=>"๐๑๒๓๔๕๖๗๘๙".indexOf(c));
 const isSha256=s=>/^[a-f0-9]{64}$/i.test(String(s||""));
@@ -383,6 +408,14 @@ function getDeviceType(){
   return"🖥️ อุปกรณ์อื่น";
 }
 function ensureDeviceName(){
+  if(isViewerMode()){
+    let v=getCurViewer();
+    let dn=v?`👁️ ${v.name}`:(ls.getItem('rbDevName')||"👁️ ผู้ดู");
+    ls.setItem('rbDevName',dn);
+    DEVICES[DEV_ID]={name:dn,type:getDeviceType(),last:Date.now(),role:'viewer',viewerId:ls.getItem('rbViewerId')||''};
+    ls.setItem('rbDevices',JSON.stringify(DEVICES));
+    return;
+  }
   let dn=(DEVICES[DEV_ID]?.name)||ls.getItem('rbDevName')||"";
   while(!dn.trim()){
     let inp=prompt("📱 ใส่ชื่อเล่นตัวเอง");
@@ -422,6 +455,7 @@ async function pingDeviceOnline(){
       }
     }
     let info={name:dn,type:getDeviceType(),last:Date.now()};
+    if(isViewerMode()){info.role='viewer';info.viewerId=ls.getItem('rbViewerId')||'';}
     DEVICES[DEV_ID]=info;
     ls.setItem('rbDevices',JSON.stringify(DEVICES));
     updateDeviceTimes();
@@ -429,8 +463,6 @@ async function pingDeviceOnline(){
     if(res.ok)ls.setItem('rbDevSynced','1');
   }catch(e){}
 }
-
-
 function formatLastSeen(last,now){
   if(!last)return'ไม่ทราบเวลา';
   let dt=new Date(last).toLocaleDateString('th-TH',{day:'2-digit',month:'short',year:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit'});
@@ -461,8 +493,9 @@ function renderDeviceList(){
     let d=DEVICES[k];
     let isMe=k===DEV_ID;
     let lastTxt=formatLastSeen(d.last,now);
+    let roleTag=d.role==='viewer'?`<span style="color:#1565c0;font-weight:bold"> [ผู้ดู]</span>`:'';
     let delBtn=isMe?'':`<button type="button" class="br" style="width:auto;margin:0;padding:6px 8px;font-size:13px" onclick="adminDelDev('${k}')">🗑️</button>`;
-    return`<div style="border:1px solid #cfd8dc;padding:8px;border-radius:6px;margin-bottom:6px;background:#fafafa"><div style="font-size:12px;color:#37474f;margin-bottom:4px"><b>${d.type}</b><span style="color:#2e7d32;font-weight:bold">${isMe?' (เครื่องนี้)':''}</span><div id="dvtime_${k}" style="font-size:11px;color:#78909c">ใช้งานล่าสุด: ${lastTxt}</div></div><div style="display:flex;gap:4px"><input type="text" id="dvinp_${k}" value="${d.name||''}" style="font-size:15px;padding:6px 8px"><button type="button" class="bg" style="width:auto;margin:0;padding:6px 10px;font-size:13px;white-space:nowrap" onclick="adminRenameDev('${k}')">💾 บันทึก</button>${delBtn}</div></div>`;
+    return`<div style="border:1px solid #cfd8dc;padding:8px;border-radius:6px;margin-bottom:6px;background:#fafafa"><div style="font-size:12px;color:#37474f;margin-bottom:4px"><b>${d.type}</b>${roleTag}<span style="color:#2e7d32;font-weight:bold">${isMe?' (เครื่องนี้)':''}</span><div id="dvtime_${k}" style="font-size:11px;color:#78909c">ใช้งานล่าสุด: ${lastTxt}</div></div><div style="display:flex;gap:4px"><input type="text" id="dvinp_${k}" value="${d.name||''}" style="font-size:15px;padding:6px 8px"><button type="button" class="bg" style="width:auto;margin:0;padding:6px 10px;font-size:13px;white-space:nowrap" onclick="adminRenameDev('${k}')">💾 บันทึก</button>${delBtn}</div></div>`;
   }).join('');
 }
 function adminRenameDev(k){
@@ -497,7 +530,53 @@ async function adminDelDev(k){
   }catch(e){}
   saveAllData();
 }
-
+function renderViewerList(){
+  let box=$('viewerListBox');
+  if(!box)return;
+  if(!VIEWERS.length){
+    box.innerHTML=`<p style="font-size:13px;color:#78909c;margin:4px 0">ยังไม่มีรหัสผู้ดู</p>`;
+    return;
+  }
+  box.innerHTML=VIEWERS.map(v=>`<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;padding:8px;border:1px solid #90caf9;background:#e3f2fd;border-radius:6px;margin-bottom:6px"><div><b style="color:#0d47a1;font-size:15px">👁️ ${v.name}</b><div style="font-size:11px;color:#546e7a">สิทธิ์: ดูได้อย่างเดียว • เข้ารหัสปลอดภัยแล้ว</div></div><button type="button" class="br" style="width:auto;margin:0;padding:6px 10px;font-size:13px;white-space:nowrap" onclick="delViewerUser('${v.id}')">🗑️ ลบผู้ดู</button></div>`).join('');
+}
+async function addViewerUser(){
+  let nm=String($('newViewerName')?.value||"").trim();
+  let pin=normPin($('newViewerPin')?.value||"");
+  if(!nm)return alert("กรุณากรอกชื่อผู้ดูครับ");
+  if(!/^\d{4,}$/.test(pin))return alert("กรุณากรอกรหัสผู้ดูเป็นตัวเลข 4 หลักขึ้นไปครับ");
+  if(VIEWERS.some(v=>v.name.toLowerCase()===nm.toLowerCase()))return alert(`มีชื่อผู้ดู "${nm}" อยู่แล้วครับ`);
+  let vh=await hashPin(pin);
+  if(vh===APP_HASH||vh===ADMIN_HASH||VIEWERS.some(v=>v.hash===vh))return alert("รหัสนี้ซ้ำกับรหัสที่มีอยู่แล้ว กรุณาตั้งรหัสอื่นครับ");
+  VIEWERS.push({id:'vw_'+Date.now()+'_'+Math.floor(Math.random()*1000),name:nm,hash:vh,created:Date.now()});
+  ls.setItem('rbViewers',JSON.stringify(VIEWERS));
+  $('newViewerName').value="";$('newViewerPin').value="";
+  addActLog(`👁️ เพิ่มรหัสผู้ดู "${nm}"`);
+  renderViewerList();
+  saveAllData();
+  alert(`เพิ่มรหัสผู้ดู "${nm}" เรียบร้อยแล้ว!`);
+}
+async function delViewerUser(vid){
+  let v=VIEWERS.find(x=>x.id===vid);
+  if(!v)return;
+  if(!confirm(`🗑️ ยืนยันลบรหัสผู้ดู "${v.name}"?\n(ผู้ดูคนนี้จะไม่สามารถเข้าใช้งานได้อีก และจะถูกออกจากระบบทันที)`))return;
+  let dv=JSON.parse(ls.getItem('rbDelViewers')||'[]');
+  if(!dv.includes(vid))dv.push(vid);
+  ls.setItem('rbDelViewers',JSON.stringify(dv));
+  VIEWERS=VIEWERS.filter(x=>x.id!==vid);
+  ls.setItem('rbViewers',JSON.stringify(VIEWERS));
+  for(let dk of Object.keys(DEVICES)){
+    if(DEVICES[dk]?.viewerId===vid){
+      delete DEVICES[dk];
+      try{await fetch(FB_URL.replace('/rubberData.json',`/rubberData/devices/${dk}.json`),{method:'DELETE'});}catch(e){}
+    }
+  }
+  ls.setItem('rbDevices',JSON.stringify(DEVICES));
+  addActLog(`🗑️ ลบรหัสผู้ดู "${v.name}"`);
+  renderViewerList();
+  renderDeviceList();
+  saveAllData();
+  alert(`ลบรหัสผู้ดู "${v.name}" เรียบร้อยแล้ว`);
+}
 function addActLog(msg){
   let d=new Date();
   let tm=d.toLocaleDateString('th-TH',{day:'2-digit',month:'short',year:'2-digit'})+" "+d.toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'});
@@ -523,8 +602,8 @@ async function refreshActLogs(){
   await syncCloud(ls.getItem('rbDirty')==='1'?1:0);
   renderActLogs();
   renderDeviceList();
+  renderViewerList();
 }
-
 function getThaiToday(){
   let d=new Date(Date.now()+7*3600000);
   return d.toISOString().slice(0,10);
@@ -592,21 +671,37 @@ async function checkPin(){
         cloudAdm=d.adminHash?String(d.adminHash).toLowerCase():await hashPin(d.adminPin);
         ADMIN_HASH=cloudAdm;ls.setItem('rbAdmHash',ADMIN_HASH);
       }
+      if(Array.isArray(d?.viewers)){
+        VIEWERS=d.viewers;ls.setItem('rbViewers',JSON.stringify(VIEWERS));
+      }
     }
   }catch(e){}
   if(btn){btn.disabled=false;btn.innerText="🔓 เข้าใช้งาน";}
   let h=await hashPin(raw);
-  let valid=(h===APP_HASH||h===ADMIN_HASH||(cloudApp&&h===cloudApp)||(cloudAdm&&h===cloudAdm));
+  let matchedViewer=VIEWERS.find(v=>v.hash===h);
+  let validFull=(h===APP_HASH||h===ADMIN_HASH||(cloudApp&&h===cloudApp)||(cloudAdm&&h===cloudAdm));
 
-  if(valid){
+  if(validFull||matchedViewer){
     ls.removeItem('rbPinFails');ls.removeItem('rbPinLockUntil');
+    if(matchedViewer&&!validFull){
+      ls.setItem('rbRole','viewer');
+      ls.setItem('rbViewerId',matchedViewer.id);
+      ls.setItem('rbViewerName',matchedViewer.name);
+      ls.setItem('rbAuthHash',matchedViewer.hash);
+    }else{
+      ls.setItem('rbRole','full');
+      ls.removeItem('rbViewerId');
+      ls.removeItem('rbViewerName');
+      ls.setItem('rbAuthHash',APP_HASH);
+    }
     ensureDeviceName();
-    ls.setItem('rbAuthHash',APP_HASH);
     ls.removeItem('rbAuth');ls.removeItem('rbCustomPin');ls.removeItem('rbAdminPin');
     if(err)err.classList.add('hide');
     $('loginBox').classList.add('hide');$('appMain').classList.remove('hide');
+    applyRoleUI();
     init();await syncCloud(0);pingDeviceOnline();
-    if(ls.getItem('rbDirty')==='1')syncCloud(1);
+    if(isViewerMode())tab(5);
+    else if(ls.getItem('rbDirty')==='1')syncCloud(1);
   }else{
     let fails=+(ls.getItem('rbPinFails')||0)+1;
     ls.setItem('rbPinFails',fails);
@@ -624,6 +719,7 @@ async function checkPin(){
 function lockApp(){
   if(fbStream){fbStream.close();fbStream=null;}
   ls.removeItem('rbAuthHash');ls.removeItem('rbAuth');
+  ls.removeItem('rbRole');ls.removeItem('rbViewerId');ls.removeItem('rbViewerName');
   closeAdminPanel();$('pinInp').value="";
   $('appMain').classList.add('hide');$('loginBox').classList.remove('hide');
   updatePinLockUI();
@@ -753,7 +849,7 @@ async function applyCloudData(d){
     if(!d.appHash&&d.appPin)needPushHash=true;
     if(ch&&ch!==APP_HASH){
       APP_HASH=ch;ls.setItem('rbAppHash',APP_HASH);
-      if(ls.getItem('rbAuthHash'))lockApp();
+      if(!isViewerMode()&&ls.getItem('rbAuthHash'))lockApp();
     }
   }
   if(d.adminHash||d.adminPin){
@@ -761,6 +857,15 @@ async function applyCloudData(d){
     if(!d.adminHash&&d.adminPin)needPushHash=true;
     if(cah&&cah!==ADMIN_HASH){ADMIN_HASH=cah;ls.setItem('rbAdmHash',ADMIN_HASH);}
   }
+  let cloudViewers=Array.isArray(d.viewers)?d.viewers:[];
+  let dv=new Set(JSON.parse(ls.getItem('rbDelViewers')||'[]'));
+  let filteredViewers=cloudViewers.filter(v=>!dv.has(v.id));
+  if(JSON.stringify(filteredViewers)!==JSON.stringify(VIEWERS)){
+    VIEWERS=filteredViewers;
+    ls.setItem('rbViewers',JSON.stringify(VIEWERS));
+    renderViewerList();
+  }
+  if(isViewerMode()&&!isSessionValid()){lockApp();return false;}
   if(d.devices&&typeof d.devices==='object'){
     let dd=new Set(JSON.parse(ls.getItem('rbDelDevs')||'[]'));
     let mergedDev={...DEVICES,...d.devices};
@@ -795,7 +900,7 @@ async function applyCloudData(d){
 }
 function startCloudStream(){
   if(fbStream)fbStream.close();
-  if(ls.getItem('rbAuthHash')!==APP_HASH)return;
+  if(!isSessionValid())return;
   fbStream=new EventSource(FB_URL);
   const onMsg=async e=>{
     try{
@@ -836,7 +941,7 @@ function startCloudStream(){
       let tm=new Date().toLocaleTimeString('th-TH');
       $('syncStatus').innerText=`🟢 ซิงค์สดอัตโนมัติ (${tm})`;
       $('syncStatus').style.background="#e8f5e9";$('syncStatus').style.color="#1b5e20";
-      if(needPush)await syncCloud(1);
+      if(needPush&&!isViewerMode())await syncCloud(1);
     }catch(err){}
   };
   fbStream.addEventListener('put',onMsg);
@@ -845,9 +950,10 @@ function startCloudStream(){
 }
 
 async function syncCloud(push){
+  if(isViewerMode())push=0;
   if(isSyncing&&!push)return;
   isSyncing=true;
-  let dirty=ls.getItem('rbDirty')==='1',mergedCnt=0;
+  let dirty=!isViewerMode()&&ls.getItem('rbDirty')==='1',mergedCnt=0;
   try{
     if(push||dirty){
       lastSaveTime=Date.now();
@@ -862,6 +968,14 @@ async function syncCloud(push){
           dd.forEach(k=>delete mergedDev[k]);
           DEVICES=mergedDev;ls.removeItem('rbDelDevs');
         }
+        if(Array.isArray(oldD?.viewers)){
+          let dv=new Set(JSON.parse(ls.getItem('rbDelViewers')||'[]'));
+          let vMap=new Map(oldD.viewers.filter(v=>!dv.has(v.id)).map(v=>[v.id,v]));
+          VIEWERS.filter(v=>!dv.has(v.id)).forEach(v=>vMap.set(v.id,v));
+          VIEWERS=[...vMap.values()];
+          ls.setItem('rbViewers',JSON.stringify(VIEWERS));
+          ls.removeItem('rbDelViewers');
+        }
         if(Array.isArray(oldD?.actLogs)&&ls.getItem('rbClearLogs')!=='1'){
           let seen=new Set(ACT_LOGS.map(x=>x.t+x.m));
           oldD.actLogs.forEach(x=>{if(!seen.has(x.t+x.m))ACT_LOGS.push(x);});
@@ -874,13 +988,15 @@ async function syncCloud(push){
       }
       let curP=getCurPlot();
       if(ls.getItem('rbDevName')){
-        DEVICES[DEV_ID]={name:ls.getItem('rbDevName'),type:getDeviceType(),last:Date.now()};
+        let devInfo={name:ls.getItem('rbDevName'),type:getDeviceType(),last:Date.now()};
+        if(isViewerMode()){devInfo.role='viewer';devInfo.viewerId=ls.getItem('rbViewerId')||'';}
+        DEVICES[DEV_ID]=devInfo;
         ls.setItem('rbDevices',JSON.stringify(DEVICES));
       }
       let res=await fetch(FB_URL,{
         method:'PUT',
         headers:{'Content-Type':'application/json'},
-        body:JSON.stringify({appVer:pendingVer||APP_VER,appHash:APP_HASH,adminHash:ADMIN_HASH,actLogs:ACT_LOGS,devices:DEVICES,plots:PLOTS,W:curP.W,H:curP.H})
+        body:JSON.stringify({appVer:pendingVer||APP_VER,appHash:APP_HASH,adminHash:ADMIN_HASH,viewers:VIEWERS,actLogs:ACT_LOGS,devices:DEVICES,plots:PLOTS,W:curP.W,H:curP.H})
       });
       if(!res.ok)throw 0;
       lastSaveTime=Date.now();ls.removeItem('rbDirty');ls.removeItem('rbClearLogs');
@@ -889,7 +1005,7 @@ async function syncCloud(push){
       let res=await fetch(FB_URL);
       if(!res.ok)throw 0;
       let d=await res.json();
-      if(await applyCloudData(d))await syncCloud(1);
+      if(await applyCloudData(d)&&!isViewerMode())await syncCloud(1);
     }
     let tm=new Date().toLocaleTimeString('th-TH');
     let msg=mergedCnt>0?`ผสานข้อมูลค้างส่ง ${mergedCnt} รายการแล้ว`:(push?'ซิงค์ข้อมูลออนไลน์แล้ว':'ออนไลน์พร้อมใช้งาน');
@@ -897,7 +1013,7 @@ async function syncCloud(push){
     $('syncStatus').style.background="#e8f5e9";$('syncStatus').style.color="#1b5e20";
     if(!fbStream||fbStream.readyState===2)startCloudStream();
   }catch(e){
-    if(push)ls.setItem('rbDirty','1');
+    if(push&&!isViewerMode())ls.setItem('rbDirty','1');
     $('syncStatus').innerText="🔴 ไม่มีเน็ต (บันทึกในเครื่องแล้ว รอซิงค์)";
     $('syncStatus').style.background="#ffebee";$('syncStatus').style.color="#c62828";
   }finally{
@@ -905,31 +1021,31 @@ async function syncCloud(push){
   }
 }
 window.addEventListener('online',()=>{
-  if(ls.getItem('rbAuthHash')===APP_HASH){syncCloud(ls.getItem('rbDirty')==='1'?1:0);pingDeviceOnline();startCloudStream();}
+  if(isSessionValid()){syncCloud(!isViewerMode()&&ls.getItem('rbDirty')==='1'?1:0);pingDeviceOnline();startCloudStream();}
 });
 document.addEventListener('visibilitychange',()=>{
   if(document.hidden){if(fbStream){fbStream.close();fbStream=null;}}
-  else if(ls.getItem('rbAuthHash')===APP_HASH){
+  else if(isSessionValid()){
     if(editIdx<0)$('dt').value=getThaiToday();
-    syncCloud(ls.getItem('rbDirty')==='1'?1:0);pingDeviceOnline();startCloudStream();
+    syncCloud(!isViewerMode()&&ls.getItem('rbDirty')==='1'?1:0);pingDeviceOnline();startCloudStream();
   }
 });
 setInterval(()=>{
-  if(ls.getItem('rbAuthHash')===APP_HASH){
-    if(ls.getItem('rbDirty')==='1')syncCloud(1);
+  if(isSessionValid()){
+    if(!isViewerMode()&&ls.getItem('rbDirty')==='1')syncCloud(1);
     checkPendingUpdate();
   }
 },5000);
 setInterval(()=>{
-  if(ls.getItem('rbAuthHash')===APP_HASH&&!$('adminPanel')?.classList.contains('hide'))updateDeviceTimes();
+  if(isSessionValid()&&!$('adminPanel')?.classList.contains('hide'))updateDeviceTimes();
 },1000);
 setInterval(()=>{
-  if(!document.hidden&&ls.getItem('rbAuthHash')===APP_HASH)pingDeviceOnline();
+  if(!document.hidden&&isSessionValid())pingDeviceOnline();
 },30000);
 function markEditPid(id){let a=JSON.parse(ls.getItem('rbEditPids')||'[]');if(!a.includes(id)){a.push(id);ls.setItem('rbEditPids',JSON.stringify(a));}}
 function markEditRid(id){let a=JSON.parse(ls.getItem('rbEditRids')||'[]');if(!a.includes(id)){a.push(id);ls.setItem('rbEditRids',JSON.stringify(a));}}
 function markDelRid(id){let a=JSON.parse(ls.getItem('rbDelRids')||'[]');if(!a.includes(id)){a.push(id);ls.setItem('rbDelRids',JSON.stringify(a));}}
-function saveAllData(){lastSaveTime=Date.now();ls.setItem('rbPlotsV1',JSON.stringify(PLOTS));ls.setItem('rbCurPlotId',curPlotId);ls.setItem('rbDirty','1');syncCloud(1);}
+function saveAllData(){if(isViewerMode())return;lastSaveTime=Date.now();ls.setItem('rbPlotsV1',JSON.stringify(PLOTS));ls.setItem('rbCurPlotId',curPlotId);ls.setItem('rbDirty','1');syncCloud(1);}
 const fmt2=n=>Number(n||0).toLocaleString('th-TH',{minimumFractionDigits:2,maximumFractionDigits:2});
 function fmtThaiDate(str,short){let[y,m,d]=str.split('-');if(!d)return str;let be=Number(y)+543;return`${Number(d)} ${short?M[m-1]:MF[m-1]} ${short?String(be).slice(-2):be}`;}
 function init(){
@@ -943,25 +1059,18 @@ function init(){
   let nowMo=new Date(Date.now()+7*3600000).getMonth();
   $('dMoSel').value=curMo!==""?curMo:nowMo;calc(0);
 }
-
-document.addEventListener('keydown', e => {
-  if (e.target.type === 'number' && ['-', '+', 'e', 'E'].includes(e.key)) {
-    e.preventDefault();
+document.addEventListener('keydown',e=>{
+  if(e.target.type==='number'&&['-','+','e','E'].includes(e.key))e.preventDefault();
+});
+document.addEventListener('input',e=>{
+  if(e.target.type==='number'){
+    let val=String(e.target.value);
+    if(val.includes('-')||val.includes('+'))e.target.value=val.replace(/[-+]/g,'');
+  }
+  if(['pinInp','newPinInp','newAdminPinInp','newViewerPin'].includes(e.target.id)){
+    e.target.value=normPin(e.target.value).replace(/\D/g,'');
   }
 });
-
-document.addEventListener('input', e => {
-  if (e.target.type === 'number') {
-    let val = String(e.target.value);
-    if (val.includes('-') || val.includes('+')) {
-      e.target.value = val.replace(/[-+]/g, '');
-    }
-  }
-  if (['pinInp', 'newPinInp', 'newAdminPinInp'].includes(e.target.id)) {
-    e.target.value = normPin(e.target.value).replace(/\D/g, '');
-  }
-});
-
 function fillPersonDropdown(){
   let W=getW(),H=getH(),cur=$('wHistSel').value;
   let opts=W.map(x=>`<option value="${x.id}">${x.n}</option>`).join('');
@@ -981,61 +1090,18 @@ function fillYears(){
 }
 function getBaseSav(i){let W=getW(),H=getH(),b=+W[i].s||0;return(editIdx>=0&&H[editIdx]?.wid===W[i].id)?Math.max(0,b-H[editIdx].s):b;}
 let DED_ITEMS=[];
-
 function renderDedList(){
-  let box=$('dedList');
-  if(!box)return;
+  let box=$('dedList');if(!box)return;
   box.innerHTML=DED_ITEMS.map((item,idx)=>{
     let isCustom=item.type==='custom';
-    return`<div style="border:1px solid #ef9a9a;background:#fff5f5;padding:8px;border-radius:8px;margin-bottom:6px">
-      <div style="display:grid;grid-template-columns:minmax(0,1fr) 110px 38px;gap:5px;align-items:center">
-        <select style="font-size:15px;padding:8px" onchange="updDedType(${idx},this.value)">
-          <option value="หักค่าปุ๋ย" ${item.type==='หักค่าปุ๋ย'?'selected':''}>หักค่าปุ๋ย</option>
-          <option value="หักค่าน้ำกรด" ${item.type==='หักค่าน้ำกรด'?'selected':''}>หักค่าน้ำกรด</option>
-          <option value="เบิกเงิน" ${item.type==='เบิกเงิน'?'selected':''}>เบิกเงิน</option>
-          <option value="custom" ${isCustom?'selected':''}>✏️ พิมพ์ระบุเอง...</option>
-        </select>
-        <input type="number" inputmode="decimal" class="yel" style="font-size:16px;padding:8px" value="${item.amt||''}" placeholder="บาท" oninput="updDedAmt(${idx},this.value)">
-        <button type="button" class="br" style="margin:0;padding:8px 0;font-size:14px" onclick="delDedRow(${idx})">✕</button>
-      </div>
-      ${isCustom?`<input type="text" id="dedCust_${idx}" style="margin-top:6px;font-size:15px;padding:8px;background:#fff;border-color:#e53935;color:#b71c1c" value="${item.custom||''}" placeholder="พิมพ์ชื่อรายการ เช่น เบิกล่วงหน้า" oninput="updDedCust(${idx},this.value)">`:''}
-    </div>`;
+    return`<div style="border:1px solid #ef9a9a;background:#fff5f5;padding:8px;border-radius:8px;margin-bottom:6px"><div style="display:grid;grid-template-columns:minmax(0,1fr) 110px 38px;gap:5px;align-items:center"><select style="font-size:15px;padding:8px" onchange="updDedType(${idx},this.value)"><option value="หักค่าปุ๋ย" ${item.type==='หักค่าปุ๋ย'?'selected':''}>หักค่าปุ๋ย</option><option value="หักค่าน้ำกรด" ${item.type==='หักค่าน้ำกรด'?'selected':''}>หักค่าน้ำกรด</option><option value="เบิกเงิน" ${item.type==='เบิกเงิน'?'selected':''}>เบิกเงิน</option><option value="custom" ${isCustom?'selected':''}>✏️ พิมพ์ระบุเอง...</option></select><input type="number" inputmode="decimal" class="yel" style="font-size:16px;padding:8px" value="${item.amt||''}" placeholder="บาท" oninput="updDedAmt(${idx},this.value)"><button type="button" class="br" style="margin:0;padding:8px 0;font-size:14px" onclick="delDedRow(${idx})">✕</button></div>${isCustom?`<input type="text" id="dedCust_${idx}" style="margin-top:6px;font-size:15px;padding:8px;background:#fff;border-color:#e53935;color:#b71c1c" value="${item.custom||''}" placeholder="พิมพ์ชื่อรายการ เช่น เบิกล่วงหน้า" oninput="updDedCust(${idx},this.value)">`:''}</div>`;
   }).join('');
 }
-
-
-function addDedRow(type='หักค่าปุ๋ย',amt='',custom=''){
-  DED_ITEMS.push({type,amt,custom});
-  renderDedList();
-  if(type==='custom'){
-    setTimeout(()=>$(`dedCust_${DED_ITEMS.length-1}`)?.focus(),50);
-  }
-  calc(1);
-}
-
-function delDedRow(idx){
-  DED_ITEMS.splice(idx,1);
-  renderDedList();
-  calc(1);
-}
-
-function updDedType(idx,val){
-  DED_ITEMS[idx].type=val;
-  renderDedList();
-  if(val==='custom'){
-    setTimeout(()=>$(`dedCust_${idx}`)?.focus(),50);
-  }
-  calc(1);
-}
-
-function updDedCust(idx,val){
-  DED_ITEMS[idx].custom=val;
-}
-
-function updDedAmt(idx,val){
-  DED_ITEMS[idx].amt=Math.max(0,+val||0);
-  calc(1);
-}
+function addDedRow(type='หักค่าปุ๋ย',amt='',custom=''){DED_ITEMS.push({type,amt,custom});renderDedList();if(type==='custom')setTimeout(()=>$(`dedCust_${DED_ITEMS.length-1}`)?.focus(),50);calc(1);}
+function delDedRow(idx){DED_ITEMS.splice(idx,1);renderDedList();calc(1);}
+function updDedType(idx,val){DED_ITEMS[idx].type=val;renderDedList();if(val==='custom')setTimeout(()=>$(`dedCust_${idx}`)?.focus(),50);calc(1);}
+function updDedCust(idx,val){DED_ITEMS[idx].custom=val;}
+function updDedAmt(idx,val){DED_ITEMS[idx].amt=Math.max(0,+val||0);calc(1);}
 
 function calc(man){
   let i=+$('wSel').value||0;
@@ -1055,26 +1121,15 @@ function calc(man){
   $('vNet').innerText=net.toLocaleString()+" บ.";$('vOld').innerText=base.toLocaleString();
   $('vNew').innerText=newS.toLocaleString()+" บ.";
 }
-
 function save(){
+  if(isViewerMode())return;
   if(!+$('wt').value||!+$('prc').value)return showIosAlert("กรุณาใส่ราคาและน้ำหนัก");
   let W=getW(),H=getH(),i=+$('wSel').value,pName=getCurPlot().name;
-
-  // รวบรวมรายการหักทั้งหมดที่มีจำนวนเงิน > 0
-  let cleanDeds=DED_ITEMS.filter(x=>(+x.amt||0)>0).map(x=>({
-    type:x.type,
-    label:x.type==='custom'?(x.custom.trim()||'หักอื่นๆ'):x.type,
-    amt:Math.max(0,+x.amt||0)
-  }));
+  let cleanDeds=DED_ITEMS.filter(x=>(+x.amt||0)>0).map(x=>({type:x.type,label:x.type==='custom'?(x.custom.trim()||'หักอื่นๆ'):x.type,amt:Math.max(0,+x.amt||0)}));
   let dAmt=cleanDeds.reduce((s,x)=>s+x.amt,0);
   let noteTxt=cleanDeds.map(x=>`${x.label}: ${x.amt.toLocaleString()} บ.`).join(' | ');
-
   let rid=editIdx>=0?(H[editIdx].rid||('rec_'+Date.now())):('rec_'+Date.now()+'_'+Math.floor(Math.random()*1000));
-  let rec={
-    rid,wid:W[i].id,wn:W[i].n,d:$('dt').value,pr:+$('prc').value,w:+$('wt').value,
-    t:S.tot,i:S.inc,s:S.sav,p:S.net,
-    dedList:cleanDeds,dedAmt:dAmt,nt:noteTxt
-  };
+  let rec={rid,wid:W[i].id,wn:W[i].n,d:$('dt').value,pr:+$('prc').value,w:+$('wt').value,t:S.tot,i:S.inc,s:S.sav,p:S.net,dedList:cleanDeds,dedAmt:dAmt,nt:noteTxt};
   if(editIdx>=0){
     let old=H[editIdx],oldW=W.find(w=>w.id===old.wid),rt=editFromTab||4,rd=$('dt').value;
     let diffs=[];
@@ -1086,7 +1141,6 @@ function save(){
     if((+old.dedAmt||0)!==dAmt)diffs.push(`หักอื่นๆ ${(+old.dedAmt||0).toLocaleString()} -> ${dAmt.toLocaleString()} บาท`);
     if(+old.p!==+rec.p)diffs.push(`สุทธิ ${(+old.p).toLocaleString()} -> ${rec.p.toLocaleString()} บาท`);
     let diffTxt=diffs.length?` (${diffs.join(', ')})`:"";
-
     if(oldW&&oldW.id!==W[i].id){oldW.s=Math.max(0,(+oldW.s||0)-old.s);markEditRid('w_'+oldW.id);}
     W[i].s=S.newS;H[editIdx]=rec;markEditRid(rid);markEditRid('w_'+W[i].id);
     addActLog(`✏️ [${pName}] แก้ไขยอด ${fmtThaiDate(rec.d,true)} ของ ${rec.wn}${diffTxt}`);
@@ -1098,14 +1152,10 @@ function save(){
   let logExtra=noteTxt?`, ${noteTxt}`:"";
   addActLog(`📝 [${pName}] จดขายยาง ${fmtThaiDate(rec.d,true)} ของ ${rec.wn} (นน. ${rec.w.toLocaleString()} กก., ราคา ${rec.pr} บ., สะสม ${rec.s.toLocaleString()} บ.${logExtra}, สุทธิ ${rec.p.toLocaleString()} บาท)`);
   saveAllData();
-  showIosAlert(`บันทึกของ ${rec.wn} แล้ว!`,()=>{
-    $('wt').value="";$('mSav').value="";
-    DED_ITEMS=[];renderDedList();
-    calc(0);
-  });
+  showIosAlert(`บันทึกของ ${rec.wn} แล้ว!`,()=>{$('wt').value="";$('mSav').value="";DED_ITEMS=[];renderDedList();calc(0);});
 }
-
 function editLog(idx,fromTab){
+  if(isViewerMode())return;
   let W=getW(),item=getH()[idx];if(!item)return;
   let wIdx=W.findIndex(w=>w.id===item.wid);
   if(wIdx<0)return alert("คนงานนี้ถูกลบไปแล้ว กรุณากด 'ดึงคนงานเก่า' ก่อน");
@@ -1113,34 +1163,25 @@ function editLog(idx,fromTab){
   $('wp').value=item.t?Math.round((item.i/item.t)*1000)/10:40;$('sp').value=item.i?Math.round((item.s/item.i)*1000)/10:10;
   let autoS=Math.round(item.i*(+$('sp').value||10))/100;
   $('mSav').value=(+item.s!==autoS)?item.s:"";
-
-  // โหลดรายการหักเก่า (รองรับทั้งแบบใหม่หลายรายการ และแบบเก่า 1 รายการ)
-  if(Array.isArray(item.dedList)&&item.dedList.length){
-    DED_ITEMS=item.dedList.map(x=>({type:x.type||'custom',amt:x.amt,custom:x.type==='custom'?x.label:''}));
-  }else if(+item.dedAmt>0){
-    DED_ITEMS=[{type:item.dedType||'custom',amt:item.dedAmt,custom:item.dedLabel||''}];
-  }else{
-    DED_ITEMS=[];
-  }
+  if(Array.isArray(item.dedList)&&item.dedList.length)DED_ITEMS=item.dedList.map(x=>({type:x.type||'custom',amt:x.amt,custom:x.type==='custom'?x.label:''}));
+  else if(+item.dedAmt>0)DED_ITEMS=[{type:item.dedType||'custom',amt:item.dedAmt,custom:item.dedLabel||''}];
+  else DED_ITEMS=[];
   renderDedList();
-
   $('p1Title').innerText="✏️ แก้ไขรายการขายเก่า";
   $('editBanner').classList.remove('hide');$('btnCancelEdit').classList.remove('hide');
   $('btnSave').innerText="💾 บันทึกการแก้ไขรายการนี้";$('btnSave').className="bo";calc(1);tab(1);
 }
-
 function cancelEdit(){
   let wasEdit=editIdx>=0,rt=editFromTab||4,rd=$('dt').value;
-  editIdx=-1;$('wt').value="";$('mSav').value="";
-  DED_ITEMS=[];renderDedList();
+  editIdx=-1;$('wt').value="";$('mSav').value="";DED_ITEMS=[];renderDedList();
   $('dt').value=getThaiToday();$('p1Title').innerText="🌳 จดขายขี้ยางก้อน";
   $('editBanner').classList.add('hide');$('btnCancelEdit').classList.add('hide');
   $('btnSave').innerText="💾 บันทึกยอดเงินนี้";$('btnSave').className="bg";calc(0);
   if(wasEdit){tab(rt);if(rt===5&&rd)showDayDetail(rd);}
 }
-
 function tab(n){
-  curTab=n;if(ls.getItem('rbDirty')!=='1')syncCloud(0);
+  if(isViewerMode()&&n===1)n=5;
+  curTab=n;if(!isViewerMode()&&ls.getItem('rbDirty')!=='1')syncCloud(0);
   [$('p1'),$('p2'),$('p3'),$('p4'),$('p5'),$('p6')].forEach((e,i)=>e.classList.toggle('hide',i+1!=n));
   [$('m1'),$('m2'),$('m3'),$('m4'),$('m5'),$('m6')].forEach((e,i)=>e.classList.toggle('act',i+1==n));
   if(n==2){$('delWBox').innerHTML="";renderWList();renderPlotSelector();if(!$('adminPanel').classList.contains('hide'))refreshActLogs();else renderActLogs();}
@@ -1150,13 +1191,17 @@ function tab(n){
   if(n==6)initSlipPage();
 }
 function renderWList(){
-  $('wList').innerHTML=getW().map((x,i)=>`<div class="w-card"><div class="w-top"><input id="en${i}" value="${x.n}" placeholder="ชื่อคนงาน"><button type="button" class="br" style="margin:0;padding:8px" onclick="delW(${i})">🗑️ ลบ</button></div><label style="font-size:15px;margin:2px 0">ยอดสะสมคงเหลือ (บาท)</label><div style="display:flex;gap:6px;align-items:center"><input type="number" step="0.01" id="es${i}" class="yel" value="${Math.round((+x.s||0)*100)/100}"><button type="button" class="bo" style="width:auto;margin:0;padding:10px 12px;white-space:nowrap" onclick="paySav(${i})">💸 จ่ายสะสม</button></div></div>`).join('');
+  let vw=isViewerMode();
+  $('wList').innerHTML=getW().map((x,i)=>{
+    let savVal=Math.round((+x.s||0)*100)/100;
+    if(vw)return`<div class="w-card"><div class="row" style="border:0;padding:2px 0"><b style="font-size:18px;color:#1b5e20">👤 ${x.n}</b><span style="font-size:16px;color:#0d47a1">สะสม: <b>${savVal.toLocaleString()} บ.</b></span></div></div>`;
+    return`<div class="w-card"><div class="w-top"><input id="en${i}" value="${x.n}" placeholder="ชื่อคนงาน"><button type="button" class="br" style="margin:0;padding:8px" onclick="delW(${i})">🗑️ ลบ</button></div><label style="font-size:15px;margin:2px 0">ยอดสะสมคงเหลือ (บาท)</label><div style="display:flex;gap:6px;align-items:center"><input type="number" step="0.01" id="es${i}" class="yel" value="${savVal}"><button type="button" class="bo" style="width:auto;margin:0;padding:10px 12px;white-space:nowrap" onclick="paySav(${i})">💸 จ่ายสะสม</button></div></div>`;
+  }).join('');
 }
-
 function paySav(i){
+  if(isViewerMode())return;
   syncWInputs();
-  let W=getW(),w=W[i];
-  if(!w)return;
+  let W=getW(),w=W[i];if(!w)return;
   let curS=Math.round((+w.s||0)*100)/100;
   if(curS<=0)return showIosAlert(`${w.n} ไม่มียอดสะสมคงเหลือครับ`);
   let inp=prompt(`💸 จ่ายเงินสะสมให้ "${w.n}"\nยอดสะสมคงเหลือปัจจุบัน: ${curS.toLocaleString()} บาท\n\nกรอกจำนวนเงินที่ต้องการจ่าย (บาท):`,curS);
@@ -1166,19 +1211,15 @@ function paySav(i){
   if(payAmt>curS)return showIosAlert(`ยอดจ่ายเกินยอดสะสมคงเหลือ (${curS.toLocaleString()} บาท)`);
   let remS=Math.round((curS-payAmt)*100)/100;
   if(!confirm(`ยืนยันจ่ายเงินสะสมให้ "${w.n}"\n• จ่ายออก: ${payAmt.toLocaleString()} บาท\n• สะสมคงเหลือใหม่: ${remS.toLocaleString()} บาท`))return;
-  w.s=remS;
-  markEditRid('w_'+w.id);
+  w.s=remS;markEditRid('w_'+w.id);
   addActLog(`💸 [${getCurPlot().name}] จ่ายเงินสะสมให้ ${w.n}: ${payAmt.toLocaleString()} บาท (คงเหลือ ${remS.toLocaleString()} บาท)`);
-  saveAllData();
-  init();
-  renderWList();
+  saveAllData();init();renderWList();
   showIosAlert(`จ่ายเงินสะสมให้ ${w.n}\nจำนวน ${payAmt.toLocaleString()} บาท เรียบร้อย!\n(คงเหลือ ${remS.toLocaleString()} บาท)`);
 }
-
-
 function syncWInputs(){getW().forEach((x,i)=>{let a=$('en'+i),b=$('es'+i);if(a)x.n=stripNum(a.value)||a.value;if(b)x.s=+b.value||0;});}
-function addW(){syncWInputs();let W=getW(),c=W.length+1,nm=`คนงานใหม่ ${c}`;while(W.some(x=>x.n.toLowerCase()===nm.toLowerCase()))nm=`คนงานใหม่ ${++c}`;W.push({id:Date.now(),n:nm,s:0});renderWList();}
+function addW(){if(isViewerMode())return;syncWInputs();let W=getW(),c=W.length+1,nm=`คนงานใหม่ ${c}`;while(W.some(x=>x.n.toLowerCase()===nm.toLowerCase()))nm=`คนงานใหม่ ${++c}`;W.push({id:Date.now(),n:nm,s:0});renderWList();}
 function delW(i){
+  if(isViewerMode())return;
   let W=getW();if(W.length<=1)return alert("ต้องมีคนงานอย่างน้อย 1 คน");
   if(confirm(`ยืนยันการลบ "${W[i].n}"?`)){
     let dw=JSON.parse(ls.getItem('rbDelWids')||'[]');if(!dw.includes(W[i].id))dw.push(W[i].id);ls.setItem('rbDelWids',JSON.stringify(dw));
@@ -1192,6 +1233,7 @@ function showDeletedW(){
   $('delWBox').innerHTML=list.length?`<div class="detail-box">`+list.map(d=>`<div class="row" style="border:0"><span><b>${d.n}</b> (สะสม ${d.s.toLocaleString()} บ.)</span><button type="button" class="bg" style="width:auto;margin:0;padding:6px 12px" onclick="restoreOldW(${d.id})">ดึงกลับ</button></div>`).join('')+`</div>`:`<p style="color:#666;text-align:center;margin:8px 0">ไม่มีคนงานที่ลบไปแล้ว</p>`;
 }
 function restoreOldW(wid){
+  if(isViewerMode())return;
   syncWInputs();let W=getW(),nm="คนงานเก่า",sav=0;
   getH().forEach(x=>{if(x.wid===wid){nm=x.wn||nm;sav+=x.s;}});
   let cl=stripNum(nm)||nm;if(W.some(x=>x.n.toLowerCase()===cl.toLowerCase()))return alert(`มีชื่อ "${cl}" อยู่แล้วครับ`);
@@ -1199,6 +1241,7 @@ function restoreOldW(wid){
   alert(`ดึง "${cl}" กลับมาแล้ว! กด "บันทึกการแก้ไขทั้งหมด" เพื่อยืนยัน`);
 }
 function saveW(){
+  if(isViewerMode())return;
   let W=getW(),H=getH(),seen=new Set(),ids=new Set(W.map(x=>x.id)),changes=[];
   for(let i=0;i<W.length;i++){
     let nm=stripNum($('en'+i)?.value||W[i].n),ns=+($('es'+i)?.value||0),os=+W[i].s||0;
@@ -1212,7 +1255,6 @@ function saveW(){
   if(changes.length)addActLog(`💰 [${getCurPlot().name}] แก้ไข: `+changes.join(', '));
   syncWInputs();saveAllData();init();renderWList();alert("บันทึกการแก้ไขแล้ว!");
 }
-
 function renderYear(){
   let y=$('yrSel').value,tc=0,tw=0,tt=0,ts=0,td=0,tp=0;
   let md=Array.from({length:12},()=>({dates:new Set(),w:0,t:0,s:0,d:0,p:0}));
@@ -1228,15 +1270,12 @@ function renderYear(){
   });
   $('yrSum').innerHTML=`<div style="overflow-x:auto;width:100%"><table><tr><th>เดือน</th><th>ครั้ง</th><th>นน.(กก.)</th><th>ยอดขาย</th><th>หักสะสม</th><th>หักอื่นๆ</th><th>จ่ายคนงาน</th><th>คงเหลือ</th></tr>`+M.map((m,i)=>{let c=md[i].dates.size,r=md[i].t-md[i].s-md[i].p;tc+=c;return`<tr><td style="text-align:center"><b>${m}</b></td><td style="text-align:center">${c||'-'}</td><td>${md[i].w?md[i].w.toLocaleString():'-'}</td><td>${md[i].t?md[i].t.toLocaleString():'-'}</td><td>${md[i].s?md[i].s.toLocaleString():'-'}</td><td style="color:#c62828">${md[i].d?md[i].d.toLocaleString():'-'}</td><td>${md[i].p?md[i].p.toLocaleString():'-'}</td><td><b>${md[i].t?r.toLocaleString():'-'}</b></td></tr>`;}).join('')+`<tr style="background:#fffde7;font-weight:bold"><td>รวม</td><td style="text-align:center">${tc}</td><td>${tw.toLocaleString()}</td><td>${tt.toLocaleString()}</td><td>${ts.toLocaleString()}</td><td style="color:#c62828">${td.toLocaleString()}</td><td>${tp.toLocaleString()}</td><td>${(tt-ts-tp).toLocaleString()}</td></tr></table></div>`;
 }
-
-
 let showPersonLogs=false;
 function togglePersonLogs(){
   showPersonLogs=!showPersonLogs;
   $('pLogBox')?.classList.toggle('hide',!showPersonLogs);
   if($('btnToggleLogs'))$('btnToggleLogs').innerText=`${showPersonLogs?'🙈 ซ่อน':'👁️ แสดง'}ประวัติ (${$('btnToggleLogs').dataset.cnt||0} ครั้ง)`;
 }
-
 function renderPerson(){
   let W=getW(),wid=+$('wHistSel').value,y=$('pYrSel').value,wObj=W.find(x=>x.id===wid),logs=[];
   let md=Array.from({length:12},()=>({cnt:0,w:0,i:0,s:0,d:0,p:0})),tc=0,tw=0,ti=0,ts=0,td=0,tp=0;
@@ -1251,28 +1290,26 @@ function renderPerson(){
       logs.push({...x,ded,idx});
     }
   });
+  let vw=isViewerMode();
   let savText=wObj?`${(+wObj.s).toLocaleString()} บ.`:`<span style="color:#c62828">ลบรายชื่อแล้ว (สะสมรวม ${ts.toLocaleString()} บ.)</span>`;
-  $('personSum').innerHTML=`<div class="row" style="margin-top:8px"><span>สะสมคงเหลือ:</span><b style="color:#0d47a1">${savText}</b></div><table><tr><th>เดือน</th><th>ครั้ง</th><th>นน.(กก.)</th><th>รายได้</th><th>หักสะสม</th><th>หักอื่นๆ</th><th>รับสุทธิ</th></tr>`+M.map((m,i)=>`<tr><td style="text-align:center"><b>${m}</b></td><td style="text-align:center">${md[i].cnt||'-'}</td><td>${md[i].w?md[i].w.toLocaleString():'-'}</td><td>${md[i].i?md[i].i.toLocaleString():'-'}</td><td>${md[i].s?md[i].s.toLocaleString():'-'}</td><td style="color:#c62828">${md[i].d?md[i].d.toLocaleString():'-'}</td><td>${md[i].p?md[i].p.toLocaleString():'-'}</td></tr>`).join('')+`<tr style="background:#fffde7;font-weight:bold"><td>รวม</td><td style="text-align:center">${tc}</td><td>${tw.toLocaleString()}</td><td>${ti.toLocaleString()}</td><td>${ts.toLocaleString()}</td><td style="color:#c62828">${td.toLocaleString()}</td><td>${tp.toLocaleString()}</td></tr></table><button type="button" id="btnToggleLogs" data-cnt="${logs.length}" class="bb" style="margin-top:14px" onclick="togglePersonLogs()">${showPersonLogs?'🙈 ซ่อน':'👁️ แสดง'}ประวัติ (${logs.length} ครั้ง)</button><div id="pLogBox" class="${showPersonLogs?'':'hide'}" style="margin-top:8px">`+(logs.length?`<table><tr><th>วันที่</th><th>นน.</th><th>ราคา</th><th>สะสม</th><th>หักอื่นๆ</th><th>รับสุทธิ</th><th>จัดการ</th></tr>`+logs.slice().reverse().map(l=>`<tr><td style="text-align:center">${fmtThaiDate(l.d,true)}</td><td>${l.w.toLocaleString()}</td><td>${l.pr}</td><td>${l.s.toLocaleString()}</td><td style="color:#c62828">${l.ded?l.ded.toLocaleString():'-'}</td><td><b>${l.p.toLocaleString()}</b></td><td style="text-align:center;white-space:nowrap"><button type="button" class="act-sm bo" onclick="editLog(${l.idx},4)">แก้</button> <button type="button" class="act-sm br" onclick="delLog(${l.idx},4)">ลบ</button></td></tr>`).join('')+`</table>`:`<p style="color:#666;text-align:center">ไม่มีประวัติในปีที่เลือก</p>`)+`</div>`;
+  let actHdr=vw?'':'<th>จัดการ</th>';
+  $('personSum').innerHTML=`<div class="row" style="margin-top:8px"><span>สะสมคงเหลือ:</span><b style="color:#0d47a1">${savText}</b></div><table><tr><th>เดือน</th><th>ครั้ง</th><th>นน.(กก.)</th><th>รายได้</th><th>หักสะสม</th><th>หักอื่นๆ</th><th>รับสุทธิ</th></tr>`+M.map((m,i)=>`<tr><td style="text-align:center"><b>${m}</b></td><td style="text-align:center">${md[i].cnt||'-'}</td><td>${md[i].w?md[i].w.toLocaleString():'-'}</td><td>${md[i].i?md[i].i.toLocaleString():'-'}</td><td>${md[i].s?md[i].s.toLocaleString():'-'}</td><td style="color:#c62828">${md[i].d?md[i].d.toLocaleString():'-'}</td><td>${md[i].p?md[i].p.toLocaleString():'-'}</td></tr>`).join('')+`<tr style="background:#fffde7;font-weight:bold"><td>รวม</td><td style="text-align:center">${tc}</td><td>${tw.toLocaleString()}</td><td>${ti.toLocaleString()}</td><td>${ts.toLocaleString()}</td><td style="color:#c62828">${td.toLocaleString()}</td><td>${tp.toLocaleString()}</td></tr></table><button type="button" id="btnToggleLogs" data-cnt="${logs.length}" class="bb" style="margin-top:14px" onclick="togglePersonLogs()">${showPersonLogs?'🙈 ซ่อน':'👁️ แสดง'}ประวัติ (${logs.length} ครั้ง)</button><div id="pLogBox" class="${showPersonLogs?'':'hide'}" style="margin-top:8px">`+(logs.length?`<table><tr><th>วันที่</th><th>นน.</th><th>ราคา</th><th>สะสม</th><th>หักอื่นๆ</th><th>รับสุทธิ</th>${actHdr}</tr>`+logs.slice().reverse().map(l=>{let actTd=vw?'':`<td style="text-align:center;white-space:nowrap"><button type="button" class="act-sm bo" onclick="editLog(${l.idx},4)">แก้</button> <button type="button" class="act-sm br" onclick="delLog(${l.idx},4)">ลบ</button></td>`;return`<tr><td style="text-align:center">${fmtThaiDate(l.d,true)}</td><td>${l.w.toLocaleString()}</td><td>${l.pr}</td><td>${l.s.toLocaleString()}</td><td style="color:#c62828">${l.ded?l.ded.toLocaleString():'-'}</td><td><b>${l.p.toLocaleString()}</b></td>${actTd}</tr>`;}).join('')+`</table>`:`<p style="color:#666;text-align:center">ไม่มีประวัติในปีที่เลือก</p>`)+`</div>`;
 }
-
 function delLog(idx,fromTab,dateStr){
+  if(isViewerMode())return;
   let H=getH(),item=H[idx];
   if(!item||!confirm(`ยืนยันการลบรายการ ${fmtThaiDate(item.d,true)}?`))return;
   let wObj=getW().find(w=>w.id===item.wid);
   if(wObj){wObj.s=Math.max(0,(+wObj.s||0)-item.s);markEditRid('w_'+wObj.id);}
   if(item.rid)markDelRid(item.rid);
-
-  // สร้างข้อความรายละเอียดรายการที่ลบ
-  let delExtra = item.nt ? `, ${item.nt}` : ((+item.dedAmt > 0) ? `, หักอื่นๆ ${(+item.dedAmt).toLocaleString()} บ.` : "");
-  let delDetail = `(นน. ${(+item.w).toLocaleString()} กก., ราคา ${item.pr} บ., สะสม ${(+item.s).toLocaleString()} บ.${delExtra}, สุทธิ ${(+item.p).toLocaleString()} บาท)`;
+  let delExtra=item.nt?`, ${item.nt}`:((+item.dedAmt>0)?`, หักอื่นๆ ${(+item.dedAmt).toLocaleString()} บ.`:"");
+  let delDetail=`(นน. ${(+item.w).toLocaleString()} กก., ราคา ${item.pr} บ., สะสม ${(+item.s).toLocaleString()} บ.${delExtra}, สุทธิ ${(+item.p).toLocaleString()} บาท)`;
   addActLog(`🗑️ [${getCurPlot().name}] ลบรายการ ${fmtThaiDate(item.d,true)} ของ ${item.wn} ${delDetail}`);
-
   H.splice(idx,1);saveAllData();calc(0);
   if(fromTab===5){renderDaily();if(dateStr&&H.some(x=>x.d===dateStr))showDayDetail(dateStr);}
   else renderPerson();
   alert("ลบรายการเรียบร้อยแล้ว");
 }
-
 function saveSlipPdf(){
   if(!$('slipPreview').querySelector('.slip-page'))return alert("กรุณาติ๊กเลือกอย่างน้อย 1 รายการครับ");
   $('printFrame')?.remove();
@@ -1297,16 +1334,14 @@ function renderDaily(){
   $('dailySum').innerHTML=days.length?`<p style="font-size:14px;color:#555;margin:6px 0">* แตะที่วันที่เพื่อดูรายชื่อคนงานที่มาขาย</p><table><tr><th>วันที่ขาย</th><th>คนงาน</th><th>น้ำหนักรวม (กก.)</th><th>ยอดขายก่อนหัก</th></tr>`+days.map(r=>`<tr class="click-row" onclick="showDayDetail('${r.d}')"><td style="text-align:center;color:#1565c0;text-decoration:underline"><b>${fmtThaiDate(r.d,true)}</b></td><td style="text-align:center">${r.wids.size} คน</td><td>${r.w.toLocaleString()}</td><td><b>${r.t.toLocaleString()}</b></td></tr>`).join('')+`<tr style="background:#fffde7;font-weight:bold"><td colspan="2" style="text-align:center">รวม (${days.length} วัน)</td><td>${tw.toLocaleString()}</td><td>${tt.toLocaleString()}</td></tr></table>`:`<p style="color:#666;text-align:center;margin-top:15px">ไม่มีประวัติการขาย</p>`;
 }
 function showDayDetail(dateStr){
-  let W=getW(),list=[];
+  let W=getW(),list=[],vw=isViewerMode();
   getH().forEach((x,idx)=>{if(x.d===dateStr){let w=W.find(w=>w.id===x.wid);list.push({...x,idx,name:w?w.n:(stripNum(x.wn)||`คนงาน ${x.wid}`)});}});
-  $('dailyDetail').innerHTML=`<div class="detail-box"><div style="display:flex;justify-content:space-between;align-items:center;gap:6px"><b style="color:#33691e">รายละเอียด ${fmtThaiDate(dateStr,false)}</b><div style="display:flex;gap:4px"><button type="button" onclick="goToSlipDate('${dateStr}')" class="bb" style="width:auto;margin:0;padding:4px 10px;font-size:14px">🖨️ ดูสลิป</button><button type="button" onclick="$('dailyDetail').innerHTML=''" style="width:auto;margin:0;padding:4px 10px;background:#757575;font-size:14px">ปิด</button></div></div><table><tr><th>ชื่อ</th><th>นน.</th><th>ยอดขาย</th><th>สะสม</th><th>สุทธิ</th><th>จัดการ</th></tr>`+list.map(c=>`<tr><td style="text-align:left"><b>${c.name}</b></td><td>${c.w.toLocaleString()}</td><td>${c.t.toLocaleString()}</td><td>${c.s.toLocaleString()}</td><td><b>${c.p.toLocaleString()}</b></td><td style="text-align:center;white-space:nowrap"><button type="button" class="act-sm bo" onclick="editLog(${c.idx},5)">แก้</button> <button type="button" class="act-sm br" onclick="delLog(${c.idx},5,'${dateStr}')">ลบ</button></td></tr>`).join('')+`</table></div>`;
+  let actHdr=vw?'':'<th>จัดการ</th>';
+  $('dailyDetail').innerHTML=`<div class="detail-box"><div style="display:flex;justify-content:space-between;align-items:center;gap:6px"><b style="color:#33691e">รายละเอียด ${fmtThaiDate(dateStr,false)}</b><div style="display:flex;gap:4px"><button type="button" onclick="goToSlipDate('${dateStr}')" class="bb" style="width:auto;margin:0;padding:4px 10px;font-size:14px">🖨️ ดูสลิป</button><button type="button" onclick="$('dailyDetail').innerHTML=''" style="width:auto;margin:0;padding:4px 10px;background:#757575;font-size:14px">ปิด</button></div></div><table><tr><th>ชื่อ</th><th>นน.</th><th>ยอดขาย</th><th>สะสม</th><th>สุทธิ</th>${actHdr}</tr>`+list.map(c=>{let actTd=vw?'':`<td style="text-align:center;white-space:nowrap"><button type="button" class="act-sm bo" onclick="editLog(${c.idx},5)">แก้</button> <button type="button" class="act-sm br" onclick="delLog(${c.idx},5,'${dateStr}')">ลบ</button></td>`;return`<tr><td style="text-align:left"><b>${c.name}</b></td><td>${c.w.toLocaleString()}</td><td>${c.t.toLocaleString()}</td><td>${c.s.toLocaleString()}</td><td><b>${c.p.toLocaleString()}</b></td>${actTd}</tr>`;}).join('')+`</table></div>`;
 }
 function goToSlipDate(dateStr){
   tab(6);
-  if($('prDateSel')){
-    $('prDateSel').value=dateStr;
-    renderSlipList();
-  }
+  if($('prDateSel')){$('prDateSel').value=dateStr;renderSlipList();}
 }
 function initSlipPage(){
   let dates=[...new Set(getH().map(x=>x.d))].sort((a,b)=>b.localeCompare(a));
@@ -1327,7 +1362,6 @@ function renderSlipList(){
   renderSlipPreview();
 }
 function toggleAllSlips(f){if($('schkSum'))$('schkSum').checked=f;curSlipItems.forEach((_,i)=>{if($('schk'+i))$('schk'+i).checked=f;});renderSlipPreview();}
-
 function renderSlipPreview(){
   let html="",actCnt=getActivePlots().length,plotHtml=actCnt>1?`<div class="slip-plot">🌳 ${getCurPlot().name}</div>`:'';
   if($('schkSum')?.checked&&curSlipItems.length){
@@ -1338,24 +1372,18 @@ function renderSlipPreview(){
     let totD=curSlipItems.reduce((a,b)=>a+(+b.dedAmt||0),0);
     let totP=curSlipItems.reduce((a,b)=>a+b.p,0);
     let totRem=totT-totS-totP;
-
-    const FIRST_MAX=12, NEXT_MAX=18;
+    const FIRST_MAX=12,NEXT_MAX=18;
     let chunks=[];
-    if(curSlipItems.length<=FIRST_MAX){
-      chunks.push(curSlipItems);
-    }else{
+    if(curSlipItems.length<=FIRST_MAX)chunks.push(curSlipItems);
+    else{
       chunks.push(curSlipItems.slice(0,FIRST_MAX));
-      for(let i=FIRST_MAX;i<curSlipItems.length;i+=NEXT_MAX){
-        chunks.push(curSlipItems.slice(i,i+NEXT_MAX));
-      }
+      for(let i=FIRST_MAX;i<curSlipItems.length;i+=NEXT_MAX)chunks.push(curSlipItems.slice(i,i+NEXT_MAX));
     }
-
     let tblHdr=`<tr><th>ชื่อ</th><th>นน.</th><th>ยอดขาย</th><th>สะสม</th><th>หักอื่นๆ</th><th>รับสุทธิ</th><th>คงเหลือ</th></tr>`;
     let totalRow=`<tr style="background:#fffde7;font-weight:bold"><td style="text-align:left">รวม</td><td>${totW.toLocaleString()}</td><td>${totT.toLocaleString()}</td><td>${totS.toLocaleString()}</td><td style="color:#c62828">${totD?totD.toLocaleString():'-'}</td><td>${totP.toLocaleString()}</td><td>${totRem.toLocaleString()}</td></tr>`;
     let summaryBoxes=`<div class="sum-grid"><div class="sum-box"><span>จำนวนคนงาน</span><b>${wCnt} คน</b></div><div class="sum-box"><span>น้ำหนักรวม</span><b>${totW.toLocaleString()} กก.</b></div><div class="sum-box"><span>ยอดขายก่อนหัก</span><b>${totT.toLocaleString()} บ.</b></div><div class="sum-box"><span>ยอดจ่ายคนงานรวม</span><b>${totP.toLocaleString()} บ.</b></div><div class="sum-box hi" style="grid-column:span 2"><span>คงเหลือหลังจ่ายคนงาน</span><b>${totRem.toLocaleString()} บ.</b></div></div>`;
-
     chunks.forEach((chunk,pIdx)=>{
-      let isFirst=pIdx===0, isLast=pIdx===chunks.length-1;
+      let isFirst=pIdx===0,isLast=pIdx===chunks.length-1;
       let pageTag=chunks.length>1?` (หน้า ${pIdx+1}/${chunks.length})`:'';
       let rowsHtml=chunk.map(c=>{
         let ded=+c.dedAmt||0;
@@ -1381,13 +1409,12 @@ function renderSlipPreview(){
   });
   $('slipPreview').innerHTML=html||`<p style="color:#c62828;text-align:center">กรุณาติ๊กเลือกอย่างน้อย 1 รายการเพื่อพิมพ์</p>`;
 }
-
-
 async function toggleAdminPanel(){
+  if(isViewerMode())return;
   if(!$('adminPanel').classList.contains('hide'))return closeAdminPanel();
   let pwd=prompt("🔐 ใส่รหัสผ่านแอดมิน:");if(pwd===null)return;
   if(await hashPin(pwd)===ADMIN_HASH){
-    renderPlotSelector();refreshActLogs();renderDeviceList();
+    renderPlotSelector();refreshActLogs();renderDeviceList();renderViewerList();
     $('curPinDisplay').innerText="🔒 เข้ารหัสปลอดภัยแล้ว";$('curAdminPinDisplay').innerText="🔒 เข้ารหัสปลอดภัยแล้ว";
     $('newPinInp').value="";$('newAdminPinInp').value="";
     $('adminPanel').classList.remove('hide');$('btnAdminToggle').classList.add('hide');
@@ -1402,7 +1429,7 @@ async function forceUpdateAll(){
 }
 async function changeAppPin(){
   let np=normPin($('newPinInp').value);if(!/^\d{4,}$/.test(np))return alert("กรอกเลข 4 หลักขึ้นไป");
-  let nh=await hashPin(np);if(nh===APP_HASH)return alert("รหัสซ้ำกับรหัสเดิมครับ");
+  let nh=await hashPin(np);if(nh===APP_HASH||nh===ADMIN_HASH||VIEWERS.some(v=>v.hash===nh))return alert("รหัสซ้ำกับรหัสเดิมหรือรหัสผู้ดูครับ");
   if(!confirm(`เปลี่ยนรหัสเป็น "${np}"?`))return;
   APP_HASH=nh;ls.setItem('rbAppHash',APP_HASH);ls.setItem('rbAuthHash',APP_HASH);ls.removeItem('rbCustomPin');ls.removeItem('rbAuth');
   $('curPinDisplay').innerText="🔒 เข้ารหัสปลอดภัยแล้ว";$('newPinInp').value="";
@@ -1410,7 +1437,7 @@ async function changeAppPin(){
 }
 async function changeAdminPin(){
   let nap=normPin($('newAdminPinInp').value);if(!/^\d{4,}$/.test(nap))return alert("กรอกเลข 4 หลักขึ้นไป");
-  let nah=await hashPin(nap);if(nah===ADMIN_HASH)return alert("รหัสซ้ำกับรหัสเดิมครับ");
+  let nah=await hashPin(nap);if(nah===ADMIN_HASH||nah===APP_HASH||VIEWERS.some(v=>v.hash===nah))return alert("รหัสซ้ำกับรหัสเดิมหรือรหัสผู้ดูครับ");
   if(!confirm(`เปลี่ยนรหัสแอดมิน "${nap}"?`))return;
   ADMIN_HASH=nah;ls.setItem('rbAdmHash',ADMIN_HASH);ls.removeItem('rbAdminPin');
   $('curAdminPinDisplay').innerText="🔒 เข้ารหัสปลอดภัยแล้ว";$('newAdminPinInp').value="";
@@ -1448,84 +1475,50 @@ async function deleteCurPlot(){
   ls.setItem('rbDelPids',JSON.stringify(delPids));ls.setItem('rbPlotsV1',JSON.stringify(PLOTS));ls.setItem('rbCurPlotId',curPlotId);
   ls.setItem('rbDirty','1');await syncCloud(1);switchPlot(curPlotId);alert("ลบแปลงเรียบร้อยแล้ว");
 }
-
 async function clearPlotWorkers(){
   let c=getCurPlot();
   if(!confirm(`⚠️ ยืนยันล้างรายชื่อคนงานทั้งหมดใน "${c.name}"?`))return;
   c.W=[{id:Date.now(),n:"คนงาน 1",s:0}];
   addActLog(`🧹 [${c.name}] ล้างรายชื่อคนงาน`);
-  ls.setItem('rbPlotsV1',JSON.stringify(PLOTS));
-  ls.removeItem('rbDirty');
-  await pushDirectToCloud();
-  init();renderWList();
-  alert("ล้างชื่อคนงานเรียบร้อยแล้ว");
+  ls.setItem('rbPlotsV1',JSON.stringify(PLOTS));ls.removeItem('rbDirty');
+  await pushDirectToCloud();init();renderWList();alert("ล้างชื่อคนงานเรียบร้อยแล้ว");
 }
-
 async function clearPlotHistory(){
   let c=getCurPlot();
   if(!confirm(`⚠️ ยืนยันล้างประวัติการขายทั้งหมดใน "${c.name}"?\n(ยอดสะสมของคนงานจะยังอยู่ครบ)`))return;
   c.H=[];
   addActLog(`🧹 [${c.name}] ล้างประวัติการขาย`);
-  ls.setItem('rbPlotsV1',JSON.stringify(PLOTS));
-  ls.removeItem('rbDirty');
-  await pushDirectToCloud();
-  init();
-  alert("ล้างประวัติขายเรียบร้อยแล้ว");
+  ls.setItem('rbPlotsV1',JSON.stringify(PLOTS));ls.removeItem('rbDirty');
+  await pushDirectToCloud();init();alert("ล้างประวัติขายเรียบร้อยแล้ว");
 }
-
 async function factoryResetPlot(){
   let c=getCurPlot();
   if(!confirm(`🚨 ยืนยัน Factory Reset แปลง "${c.name}"?\n(รายชื่อคนงาน ยอดสะสม และประวัติขายของแปลงนี้จะถูกลบทั้งหมด)`)||!confirm(`ยืนยันครั้งสุดท้าย: ลบข้อมูลทั้งหมดของ "${c.name}"?`))return;
-  c.W=[{id:Date.now(),n:"คนงาน 1",s:0}];
-  c.H=[];
+  c.W=[{id:Date.now(),n:"คนงาน 1",s:0}];c.H=[];
   addActLog(`🚨 [${c.name}] Factory Reset แปลง`);
-  ls.setItem('rbPlotsV1',JSON.stringify(PLOTS));
-  ls.removeItem('rbDirty');
-  await pushDirectToCloud();
-  init();renderWList();
-  alert("รีเซ็ตแปลงเรียบร้อยแล้ว");
+  ls.setItem('rbPlotsV1',JSON.stringify(PLOTS));ls.removeItem('rbDirty');
+  await pushDirectToCloud();init();renderWList();alert("รีเซ็ตแปลงเรียบร้อยแล้ว");
 }
-
 async function pushDirectToCloud(){
-  lastSaveTime=Date.now();
-  let curP=getCurPlot();
+  lastSaveTime=Date.now();let curP=getCurPlot();
   try{
     let res=await fetch(FB_URL,{
       method:'PUT',
       headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({
-        appVer:pendingVer||APP_VER,
-        appHash:APP_HASH,
-        adminHash:ADMIN_HASH,
-        actLogs:ACT_LOGS,
-        devices:DEVICES,
-        plots:PLOTS,
-        W:curP.W,
-        H:curP.H
-      })
+      body:JSON.stringify({appVer:pendingVer||APP_VER,appHash:APP_HASH,adminHash:ADMIN_HASH,viewers:VIEWERS,actLogs:ACT_LOGS,devices:DEVICES,plots:PLOTS,W:curP.W,H:curP.H})
     });
     if(res.ok){
       let tm=new Date().toLocaleTimeString('th-TH');
       $('syncStatus').innerText=`🟢 ล้างข้อมูลและอัปเดตออนไลน์แล้ว (${tm})`;
     }
-  }catch(e){
-    ls.setItem('rbDirty','1');
-  }
+  }catch(e){ls.setItem('rbDirty','1');}
 }
-
 function doBackup(){
   let c=getCurPlot();
-  let s=JSON.stringify({
-    siteTag:'WEB_1',
-    siteName:'บัญชีขายขี้ยาง (เว็บ 1)',
-    appVer:APP_VER,appHash:APP_HASH,adminHash:ADMIN_HASH,
-    actLogs:ACT_LOGS,devices:DEVICES,plots:PLOTS,W:c.W,H:c.H
-  });
-  $('bkBox').value=s;
-  navigator.clipboard.writeText(s);
+  let s=JSON.stringify({siteTag:'WEB_1',siteName:'บัญชีขายขี้ยาง (เว็บ 1)',appVer:APP_VER,appHash:APP_HASH,adminHash:ADMIN_HASH,viewers:VIEWERS,actLogs:ACT_LOGS,devices:DEVICES,plots:PLOTS,W:c.W,H:c.H});
+  $('bkBox').value=s;navigator.clipboard.writeText(s);
   alert("✅ คัดลอกข้อมูลสำรองของ [เว็บ 1] เรียบร้อยแล้ว!");
 }
-
 async function doRestore(){
   try{
     let d=JSON.parse($('bkBox').value);
@@ -1537,22 +1530,24 @@ async function doRestore(){
     if(d.appVer){APP_VER=d.appVer;ls.setItem('rbAppVer',APP_VER);}
     if(d.appHash||d.appPin){APP_HASH=d.appHash?String(d.appHash).toLowerCase():await hashPin(d.appPin);ls.setItem('rbAppHash',APP_HASH);ls.setItem('rbAuthHash',APP_HASH);ls.removeItem('rbCustomPin');ls.removeItem('rbAuth');}
     if(d.adminHash||d.adminPin){ADMIN_HASH=d.adminHash?String(d.adminHash).toLowerCase():await hashPin(d.adminPin);ls.setItem('rbAdmHash',ADMIN_HASH);ls.removeItem('rbAdminPin');}
+    if(Array.isArray(d.viewers)){VIEWERS=d.viewers;ls.setItem('rbViewers',JSON.stringify(VIEWERS));}
     if(d.devices&&typeof d.devices==='object'){DEVICES=d.devices;ls.setItem('rbDevices',JSON.stringify(DEVICES));}
     if(Array.isArray(d.actLogs)){ACT_LOGS=d.actLogs;ls.setItem('rbActLogs',JSON.stringify(ACT_LOGS));}
     if(Array.isArray(d.plots)&&d.plots.length){PLOTS=normPlots(d.plots);curPlotId=getActivePlots().at(0).id;}
     else if(d.W&&d.H){PLOTS=normPlots([{id:'plot_1',name:'แปลงที่ 1',hidden:false,W:d.W,H:d.H.map(x=>({...x,wid:x.wid||(d.W[x.wi]?d.W[x.wi].id:1)}))}]);curPlotId='plot_1';}
     else throw 0;
-    ['rbDirty','rbDelRids','rbEditRids','rbNewPids','rbDelPids','rbEditPids','rbDelDevs'].forEach(k=>ls.removeItem(k));
+    ['rbDirty','rbDelRids','rbEditRids','rbNewPids','rbDelPids','rbEditPids','rbDelDevs','rbDelViewers'].forEach(k=>ls.removeItem(k));
     ls.setItem('rbPlotsV1',JSON.stringify(PLOTS));ls.setItem('rbCurPlotId',curPlotId);addActLog(`📥 กู้คืนข้อมูลทั้งระบบ (เว็บ 1)`);
     let curP=getCurPlot();
-    await fetch(FB_URL,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({appVer:APP_VER,appHash:APP_HASH,adminHash:ADMIN_HASH,actLogs:ACT_LOGS,devices:DEVICES,plots:PLOTS,W:curP.W,H:curP.H})});
+    await fetch(FB_URL,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({appVer:APP_VER,appHash:APP_HASH,adminHash:ADMIN_HASH,viewers:VIEWERS,actLogs:ACT_LOGS,devices:DEVICES,plots:PLOTS,W:curP.W,H:curP.H})});
     init();renderWList();fillPersonDropdown();closeAdminPanel();alert("✅ กู้คืนข้อมูล [เว็บ 1] สำเร็จ!");tab(1);
   }catch(e){alert("❌ รหัสข้อมูลสำรองไม่ถูกต้อง");}
 }
 
-if(ls.getItem('rbAuthHash')===APP_HASH){
+if(isSessionValid()){
   ensureDeviceName();$('loginBox').classList.add('hide');$('appMain').classList.remove('hide');
-  init();syncCloud(0);pingDeviceOnline();
+  applyRoleUI();init();syncCloud(0);pingDeviceOnline();
+  if(isViewerMode())tab(5);
 }else{updatePinLockUI();}
 </script>
 </body>
