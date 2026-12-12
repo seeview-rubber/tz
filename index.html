@@ -1332,31 +1332,35 @@ function saveSlipPdf(){
   doc.close();
   setTimeout(()=>{f.contentWindow.focus();f.contentWindow.print();},200);
 }
+
 function renderDaily(){
-  let y=$('dYrSel').value,m=$('dMoSel').value,dm=new Map(),tw=0,tt=0,ts=0,tp=0;$('dailyDetail').innerHTML="";
+  let y=$('dYrSel').value,m=$('dMoSel').value,dm=new Map(),tw=0,tt=0,ts=0,td=0,tp=0;$('dailyDetail').innerHTML="";
   getH().forEach(x=>{
     let d=new Date(x.d);
     if(!isNaN(d)&&(y==='all'||d.getFullYear()==y)&&(m==='all'||d.getMonth()==m)){
-      if(!dm.has(x.d))dm.set(x.d,{d:x.d,wids:new Set(),w:0,t:0,s:0,p:0});
-      let r=dm.get(x.d);
+      if(!dm.has(x.d))dm.set(x.d,{d:x.d,wids:new Set(),w:0,t:0,s:0,dAmt:0,p:0});
+      let r=dm.get(x.d),ded=+x.dedAmt||0;
       r.wids.add(x.wid);
       r.w+=x.w;
       r.t+=x.t;
       r.s+=x.s;
+      r.dAmt+=ded;
       r.p+=x.p;
       tw+=x.w;
       tt+=x.t;
       ts+=x.s;
+      td+=ded;
       tp+=x.p;
     }
   });
   let days=[...dm.values()].sort((a,b)=>b.d.localeCompare(a.d));
   let totRem=tt-ts-tp;
-  $('dailySum').innerHTML=days.length?`<p style="font-size:14px;color:#555;margin:6px 0">* แตะที่วันที่เพื่อดูรายชื่อคนงานที่มาขาย</p><div style="overflow-x:auto;width:100%"><table><tr><th>วันที่ขาย</th><th>คนงาน</th><th>นน.(กก.)</th><th>ยอดขาย</th><th>จ่ายคนงาน</th><th>คงเหลือ</th></tr>`+days.map(r=>{
+  $('dailySum').innerHTML=days.length?`<p style="font-size:14px;color:#555;margin:6px 0">* แตะที่วันที่เพื่อดูรายชื่อคนงานที่มาขาย</p><div style="overflow-x:auto;width:100%"><table><tr><th>วันที่ขาย</th><th>คนงาน</th><th>นน.(กก.)</th><th>ยอดขาย</th><th>หักสะสม</th><th>หักอื่นๆ</th><th>จ่ายคนงาน</th><th>คงเหลือ</th></tr>`+days.map(r=>{
     let rem=r.t-r.s-r.p;
-    return`<tr class="click-row" onclick="showDayDetail('${r.d}')"><td style="text-align:center;color:#1565c0;text-decoration:underline"><b>${fmtThaiDate(r.d,true)}</b></td><td style="text-align:center">${r.wids.size} คน</td><td>${r.w.toLocaleString()}</td><td>${r.t.toLocaleString()}</td><td>${r.p.toLocaleString()}</td><td><b>${rem.toLocaleString()}</b></td></tr>`;
-  }).join('')+`<tr style="background:#fffde7;font-weight:bold"><td colspan="2" style="text-align:center">รวม (${days.length} วัน)</td><td>${tw.toLocaleString()}</td><td>${tt.toLocaleString()}</td><td>${tp.toLocaleString()}</td><td>${totRem.toLocaleString()}</td></tr></table></div>`:`<p style="color:#666;text-align:center;margin-top:15px">ไม่มีประวัติการขาย</p>`;
+    return`<tr class="click-row" onclick="showDayDetail('${r.d}')"><td style="text-align:center;color:#1565c0;text-decoration:underline"><b>${fmtThaiDate(r.d,true)}</b></td><td style="text-align:center">${r.wids.size} คน</td><td>${r.w.toLocaleString()}</td><td>${r.t.toLocaleString()}</td><td>${r.s?r.s.toLocaleString():'-'}</td><td style="color:#c62828">${r.dAmt?r.dAmt.toLocaleString():'-'}</td><td>${r.p.toLocaleString()}</td><td><b>${rem.toLocaleString()}</b></td></tr>`;
+  }).join('')+`<tr style="background:#fffde7;font-weight:bold"><td colspan="2" style="text-align:center">รวม (${days.length} วัน)</td><td>${tw.toLocaleString()}</td><td>${tt.toLocaleString()}</td><td>${ts.toLocaleString()}</td><td style="color:#c62828">${td.toLocaleString()}</td><td>${tp.toLocaleString()}</td><td>${totRem.toLocaleString()}</td></tr></table></div>`:`<p style="color:#666;text-align:center;margin-top:15px">ไม่มีประวัติการขาย</p>`;
 }
+
 
 function showDayDetail(dateStr){
   let W=getW(),list=[],vw=isViewerMode();
