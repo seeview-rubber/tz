@@ -26,8 +26,8 @@ button{width:100%;max-width:100%;padding:10px 6px;font-size:15px;font-weight:bol
 .bm.act{background:#1b5e20;color:#fff}
 .row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 0;border-bottom:1px dashed #ccc}
 .big{font-size:22px;color:#1b5e20;font-weight:bold}
-table{width:100%;border-collapse:collapse;font-size:13px;margin-top:8px}
-th,td{border:1px solid #ccc;padding:5px 4px;text-align:right;white-space:nowrap}
+table{width:100%;border-collapse:collapse;font-size:clamp(10px, 2vw, 13px);margin-top:8px}
+th,td{border:1px solid #ccc;padding:clamp(3px, 1vw, 5px) clamp(2px, 0.6vw, 4px);text-align:right;white-space:nowrap}
 th{background:#e8f5e9;text-align:center}
 @media(min-width:600px){
   body{padding:16px}
@@ -35,6 +35,7 @@ th{background:#e8f5e9;text-align:center}
   table{font-size:15px}
   th,td{padding:8px 6px}
 }
+
 .w-card{border:1px solid #ddd;padding:10px;border-radius:8px;margin-bottom:10px;background:#fafafa}
 .w-top{display:grid;grid-template-columns:minmax(0,1fr) 70px;gap:6px;margin-bottom:6px}
 .click-row{cursor:pointer}.click-row:active{background:#e3f2fd}
