@@ -316,6 +316,8 @@ th{background:#e8f5e9;text-align:center}
 </div>
 <script>
 const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const jsArg=s=>esc(JSON.stringify(String(s==null?'':s)));
 let iosAlertCb=null;
 function showIosAlert(msg,cb){
   $('iosAlertMsg').innerText=msg;
@@ -504,8 +506,8 @@ function renderDeviceList(){
     let isMe=k===DEV_ID;
     let lastTxt=formatLastSeen(d.last,now);
     let roleTag=d.role==='viewer'?`<span style="color:#1565c0;font-weight:bold"> [ผู้ดู]</span>`:'';
-    let delBtn=isMe?'':`<button type="button" class="br" style="width:auto;margin:0;padding:6px 8px;font-size:13px" onclick="adminDelDev('${k}')">🗑️</button>`;
-    return`<div style="border:1px solid #cfd8dc;padding:8px;border-radius:6px;margin-bottom:6px;background:#fafafa"><div style="font-size:12px;color:#37474f;margin-bottom:4px"><b>${d.type}</b>${roleTag}<span style="color:#2e7d32;font-weight:bold">${isMe?' (เครื่องนี้)':''}</span><div id="dvtime_${k}" style="font-size:11px;color:#78909c">ใช้งานล่าสุด: ${lastTxt}</div></div><div style="display:flex;gap:4px"><input type="text" id="dvinp_${k}" value="${d.name||''}" style="font-size:15px;padding:6px 8px"><button type="button" class="bg" style="width:auto;margin:0;padding:6px 10px;font-size:13px;white-space:nowrap" onclick="adminRenameDev('${k}')">💾 บันทึก</button>${delBtn}</div></div>`;
+    let delBtn=isMe?'':`<button type="button" class="br" style="width:auto;margin:0;padding:6px 8px;font-size:13px" onclick="adminDelDev(${jsArg(k)})">🗑️</button>`;
+    return`<div style="border:1px solid #cfd8dc;padding:8px;border-radius:6px;margin-bottom:6px;background:#fafafa"><div style="font-size:12px;color:#37474f;margin-bottom:4px"><b>${esc(d.type)}</b>${roleTag}<span style="color:#2e7d32;font-weight:bold">${isMe?' (เครื่องนี้)':''}</span><div id="dvtime_${esc(k)}" style="font-size:11px;color:#78909c">ใช้งานล่าสุด: ${lastTxt}</div></div><div style="display:flex;gap:4px"><input type="text" id="dvinp_${esc(k)}" value="${esc(d.name||'')}" style="font-size:15px;padding:6px 8px"><button type="button" class="bg" style="width:auto;margin:0;padding:6px 10px;font-size:13px;white-space:nowrap" onclick="adminRenameDev(${jsArg(k)})">💾 บันทึก</button>${delBtn}</div></div>`;
   }).join('');
 }
 function adminRenameDev(k){
@@ -547,7 +549,7 @@ function renderViewerList(){
     box.innerHTML=`<p style="font-size:13px;color:#78909c;margin:4px 0">ยังไม่มีรหัสผู้ดู</p>`;
     return;
   }
-  box.innerHTML=VIEWERS.map(v=>`<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;padding:8px;border:1px solid #90caf9;background:#e3f2fd;border-radius:6px;margin-bottom:6px"><div><b style="color:#0d47a1;font-size:15px">👁️ ${v.name}</b><div style="font-size:11px;color:#546e7a">เข้ารหัสปลอดภัยแล้ว</div></div><button type="button" class="br" style="width:auto;margin:0;padding:6px 10px;font-size:13px;white-space:nowrap" onclick="delViewerUser('${v.id}')">🗑️ ลบผู้ดู</button></div>`).join('');
+  box.innerHTML=VIEWERS.map(v=>`<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;padding:8px;border:1px solid #90caf9;background:#e3f2fd;border-radius:6px;margin-bottom:6px"><div><b style="color:#0d47a1;font-size:15px">👁️ ${esc(v.name)}</b><div style="font-size:11px;color:#546e7a">เข้ารหัสปลอดภัยแล้ว</div></div><button type="button" class="br" style="width:auto;margin:0;padding:6px 10px;font-size:13px;white-space:nowrap" onclick="delViewerUser(${jsArg(v.id)})">🗑️ ลบผู้ดู</button></div>`).join('');
 }
 
 async function addViewerUser(){
@@ -598,7 +600,7 @@ function addActLog(msg){
 }
 function renderActLogs(){
   if(!$('actLogBox'))return;
-  $('actLogBox').innerHTML=ACT_LOGS.length?ACT_LOGS.map(x=>`<div class="log-item"><span class="log-time">🕒 ${x.t}${x.dev?` • <b>${x.dev}</b>`:''}</span><span>${x.m}</span></div>`).join(''):`<p style="color:#78909c;text-align:center;margin:10px 0">ยังไม่มีประวัติการแก้ไข</p>`;
+  $('actLogBox').innerHTML=ACT_LOGS.length?ACT_LOGS.map(x=>`<div class="log-item"><span class="log-time">🕒 ${esc(x.t)}${x.dev?` • <b>${esc(x.dev)}</b>`:''}</span><span>${esc(x.m)}</span></div>`).join(''):`<p style="color:#78909c;text-align:center;margin:10px 0">ยังไม่มีประวัติการแก้ไข</p>`;
 }
 function clearActLogs(){
   if(!confirm("⚠️ ยืนยันการล้างประวัติ?"))return;
@@ -736,12 +738,16 @@ function lockApp(){
   updatePinLockUI();
 }
 function normPlots(arr){
+  const num=v=>Number.isFinite(+v)?+v:0;
+  const dstr=v=>/^\d{4}-\d{2}-\d{2}$/.test(String(v))?String(v):'';
   return arr.map((p,idx)=>({
-    id:p.id||('plot_'+(idx+1)),
-    name:p.name||('แปลงที่ '+(idx+1)),
+    id:String(p.id||('plot_'+(idx+1))),
+    name:String(p.name||('แปลงที่ '+(idx+1))),
     hidden:!!p.hidden,
-    W:(p.W&&p.W.length?p.W:[{id:Date.now()+idx,n:"คนงาน 1",s:0}]).map((x,i)=>({id:x.id||(i+1),n:stripNum(x.n)||x.n,s:+x.s||0})),
-    H:(p.H||[]).map((x,hi)=>({...x,rid:x.rid||('r_'+x.d+'_'+x.wid+'_'+x.w+'_'+hi),nt:x.nt||"",wn:stripNum(x.wn)||x.wn}))
+    W:(p.W&&p.W.length?p.W:[{id:Date.now()+idx,n:"คนงาน 1",s:0}]).map((x,i)=>({id:num(x.id)||(i+1),n:String(stripNum(x.n)||x.n||''),s:+x.s||0})),
+    H:(p.H||[]).map((x,hi)=>({...x,rid:String(x.rid||('r_'+x.d+'_'+x.wid+'_'+x.w+'_'+hi)),nt:String(x.nt||""),wn:String(stripNum(x.wn)||x.wn||""),
+      d:dstr(x.d),wid:num(x.wid),w:num(x.w),pr:num(x.pr),t:num(x.t),i:num(x.i),s:num(x.s),p:num(x.p),dedAmt:num(x.dedAmt),...(x.wp!=null?{wp:num(x.wp)}:{}),...(x.sp!=null?{sp:num(x.sp)}:{}),
+      ...(Array.isArray(x.dedList)?{dedList:x.dedList.map(d=>({type:String(d&&d.type||''),label:String(d&&d.label||''),amt:num(d&&d.amt)}))}:{})}))
   }));
 }
 function loadPlots(){
@@ -827,7 +833,7 @@ function renderPlotSelector(){
   let act=getActivePlots();
   if(!act.some(p=>p.id===curPlotId)){curPlotId=act.at(0).id;ls.setItem('rbCurPlotId',curPlotId);}
   $('plotBar').classList.toggle('hide',act.length<=1);
-  $('plotSel').innerHTML=act.map(p=>`<option value="${p.id}">${p.name}</option>`).join('');
+  $('plotSel').innerHTML=act.map(p=>`<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('');
   $('plotSel').value=curPlotId;
   $('renamePlotInp').value=getCurPlot().name;
   $('admPlotName').innerText=getCurPlot().name;
@@ -837,7 +843,7 @@ function renderHiddenPlots(){
   let box=$('hiddenPlotsBox');if(!box)return;
   let hid=PLOTS.filter(p=>p.hidden);
   if(!hid.length){box.innerHTML="";return;}
-  box.innerHTML=`<div style="margin-top:8px;padding:8px;background:#fff8e1;border:1px solid #ffb300;border-radius:6px"><div style="font-size:13px;font-weight:bold;color:#e65100;margin-bottom:6px">👁️‍🗨️ แปลงที่ซ่อนไว้ (${hid.length}):</div>`+hid.map(p=>`<div style="display:flex;justify-content:space-between;align-items:center;padding:4px 0;border-bottom:1px dashed #ffe082"><span style="font-size:14px">${p.name}</span><button type="button" class="bg" style="width:auto;margin:0;padding:4px 10px;font-size:12px" onclick="unhidePlot('${p.id}')">👁️ แสดงแปลง</button></div>`).join('')+`</div>`;
+  box.innerHTML=`<div style="margin-top:8px;padding:8px;background:#fff8e1;border:1px solid #ffb300;border-radius:6px"><div style="font-size:13px;font-weight:bold;color:#e65100;margin-bottom:6px">👁️‍🗨️ แปลงที่ซ่อนไว้ (${hid.length}):</div>`+hid.map(p=>`<div style="display:flex;justify-content:space-between;align-items:center;padding:4px 0;border-bottom:1px dashed #ffe082"><span style="font-size:14px">${esc(p.name)}</span><button type="button" class="bg" style="width:auto;margin:0;padding:4px 10px;font-size:12px" onclick="unhidePlot(${jsArg(p.id)})">👁️ แสดงแปลง</button></div>`).join('')+`</div>`;
 }
 function switchPlot(pid){if(editIdx>=0)cancelEdit();ls.setItem('rbCurPlotId',curPlotId=pid);renderPlotSelector();refreshCurrentView();}
 function refreshCurrentView(){
@@ -1063,7 +1069,7 @@ function init(){
   renderPlotSelector();let W=getW();
   if(!W.length){setW([{id:Date.now(),n:"คนงาน 1",s:0}]);W=getW();}
   let v=$('wSel').value||0;
-  $('wSel').innerHTML=W.map((x,i)=>`<option value="${i}">${x.n}</option>`).join('');
+  $('wSel').innerHTML=W.map((x,i)=>`<option value="${i}">${esc(x.n)}</option>`).join('');
   $('wSel').value=W[v]?v:0;
   let curMo=$('dMoSel').value;
   $('dMoSel').innerHTML=`<option value="all">ทุกเดือน</option>`+MF.map((m,i)=>`<option value="${i}">${m}</option>`).join('');
@@ -1085,11 +1091,11 @@ document.addEventListener('input',e=>{
 });
 function fillPersonDropdown(){
   let W=getW(),H=getH(),cur=$('wHistSel').value;
-  let opts=W.map(x=>`<option value="${x.id}">${x.n}</option>`).join('');
+  let opts=W.map(x=>`<option value="${esc(x.id)}">${esc(x.n)}</option>`).join('');
   if($('chkShowDel')?.checked){
     let ids=new Set(W.map(x=>x.id)),dm=new Map();
     H.forEach(x=>{if(!ids.has(x.wid))dm.set(x.wid,x.wn||"คนงานเก่า");});
-    dm.forEach((n,id)=>opts+=`<option value="${id}">${n} (ลบแล้ว)</option>`);
+    dm.forEach((n,id)=>opts+=`<option value="${esc(id)}">${esc(n)} (ลบแล้ว)</option>`);
   }
   $('wHistSel').innerHTML=opts;
   if(cur&&[...$('wHistSel').options].some(o=>o.value===cur))$('wHistSel').value=cur;
@@ -1106,7 +1112,7 @@ function renderDedList(){
   let box=$('dedList');if(!box)return;
   box.innerHTML=DED_ITEMS.map((item,idx)=>{
     let isCustom=item.type==='custom';
-    return`<div style="border:1px solid #ef9a9a;background:#fff5f5;padding:8px;border-radius:8px;margin-bottom:6px"><div style="display:grid;grid-template-columns:minmax(0,1fr) 110px 38px;gap:5px;align-items:center"><select style="font-size:15px;padding:8px" onchange="updDedType(${idx},this.value)"><option value="หักค่าปุ๋ย" ${item.type==='หักค่าปุ๋ย'?'selected':''}>หักค่าปุ๋ย</option><option value="หักค่าน้ำกรด" ${item.type==='หักค่าน้ำกรด'?'selected':''}>หักค่าน้ำกรด</option><option value="เบิกเงิน" ${item.type==='เบิกเงิน'?'selected':''}>เบิกเงิน</option><option value="custom" ${isCustom?'selected':''}>✏️ พิมพ์ระบุเอง...</option></select><input type="number" inputmode="decimal" class="yel" style="font-size:16px;padding:8px" value="${item.amt||''}" placeholder="บาท" oninput="updDedAmt(${idx},this.value)"><button type="button" class="br" style="margin:0;padding:8px 0;font-size:14px" onclick="delDedRow(${idx})">✕</button></div>${isCustom?`<input type="text" id="dedCust_${idx}" style="margin-top:6px;font-size:15px;padding:8px;background:#fff;border-color:#e53935;color:#b71c1c" value="${item.custom||''}" placeholder="พิมพ์ชื่อรายการ เช่น เบิกล่วงหน้า" oninput="updDedCust(${idx},this.value)">`:''}</div>`;
+    return`<div style="border:1px solid #ef9a9a;background:#fff5f5;padding:8px;border-radius:8px;margin-bottom:6px"><div style="display:grid;grid-template-columns:minmax(0,1fr) 110px 38px;gap:5px;align-items:center"><select style="font-size:15px;padding:8px" onchange="updDedType(${idx},this.value)"><option value="หักค่าปุ๋ย" ${item.type==='หักค่าปุ๋ย'?'selected':''}>หักค่าปุ๋ย</option><option value="หักค่าน้ำกรด" ${item.type==='หักค่าน้ำกรด'?'selected':''}>หักค่าน้ำกรด</option><option value="เบิกเงิน" ${item.type==='เบิกเงิน'?'selected':''}>เบิกเงิน</option><option value="custom" ${isCustom?'selected':''}>✏️ พิมพ์ระบุเอง...</option></select><input type="number" inputmode="decimal" class="yel" style="font-size:16px;padding:8px" value="${item.amt||''}" placeholder="บาท" oninput="updDedAmt(${idx},this.value)"><button type="button" class="br" style="margin:0;padding:8px 0;font-size:14px" onclick="delDedRow(${idx})">✕</button></div>${isCustom?`<input type="text" id="dedCust_${idx}" style="margin-top:6px;font-size:15px;padding:8px;background:#fff;border-color:#e53935;color:#b71c1c" value="${esc(item.custom||'')}" placeholder="พิมพ์ชื่อรายการ เช่น เบิกล่วงหน้า" oninput="updDedCust(${idx},this.value)">`:''}</div>`;
   }).join('');
 }
 function addDedRow(type='หักค่าปุ๋ย',amt='',custom=''){DED_ITEMS.push({type,amt,custom});renderDedList();if(type==='custom')setTimeout(()=>$(`dedCust_${DED_ITEMS.length-1}`)?.focus(),50);calc(1);}
@@ -1141,7 +1147,7 @@ function save(){
   let dAmt=cleanDeds.reduce((s,x)=>s+x.amt,0);
   let noteTxt=cleanDeds.map(x=>`${x.label}: ${x.amt.toLocaleString()} บ.`).join(' | ');
   let rid=editIdx>=0?(H[editIdx].rid||('rec_'+Date.now())):('rec_'+Date.now()+'_'+Math.floor(Math.random()*1000));
-  let rec={rid,wid:W[i].id,wn:W[i].n,d:$('dt').value,pr:+$('prc').value,w:+$('wt').value,t:S.tot,i:S.inc,s:S.sav,p:S.net,dedList:cleanDeds,dedAmt:dAmt,nt:noteTxt};
+  let rec={rid,wid:W[i].id,wn:W[i].n,d:$('dt').value,pr:+$('prc').value,w:+$('wt').value,t:S.tot,i:S.inc,s:S.sav,p:S.net,dedList:cleanDeds,dedAmt:dAmt,nt:noteTxt,wp:+$('wp').value||0,sp:+$('sp').value||0};
   if(editIdx>=0){
     let old=H[editIdx],oldW=W.find(w=>w.id===old.wid),rt=editFromTab||4,rd=$('dt').value;
     let diffs=[];
@@ -1166,13 +1172,20 @@ function save(){
   saveAllData();
   showIosAlert(`บันทึกของ ${rec.wn} แล้ว!`,()=>{$('wt').value="";$('mSav').value="";DED_ITEMS=[];renderDedList();calc(0);});
 }
+function recPct(c){
+  let wp=(c.wp!=null&&isFinite(+c.wp))?+c.wp:(c.t?Math.round((c.i/c.t)*1000)/10:40);
+  let sp;
+  if(c.sp!=null&&isFinite(+c.sp)&&Math.abs(Math.round(c.i*(+c.sp))/100-c.s)<0.005)sp=+c.sp;
+  else sp=c.i?Math.round((c.s/c.i)*1000)/10:null;
+  return{wp,sp};
+}
 function editLog(idx,fromTab){
   if(isViewerMode())return;
   let W=getW(),item=getH()[idx];if(!item)return;
   let wIdx=W.findIndex(w=>w.id===item.wid);
   if(wIdx<0)return alert("คนงานนี้ถูกลบไปแล้ว กรุณากด 'ดึงคนงานเก่า' ก่อน");
   editIdx=idx;editFromTab=fromTab||4;$('wSel').value=wIdx;$('dt').value=item.d;$('prc').value=item.pr;$('wt').value=item.w;
-  $('wp').value=item.t?Math.round((item.i/item.t)*1000)/10:40;$('sp').value=item.i?Math.round((item.s/item.i)*1000)/10:10;
+  let pc=recPct(item);$('wp').value=pc.wp;$('sp').value=pc.sp==null?10:pc.sp;
   let autoS=Math.round(item.i*(+$('sp').value||10))/100;
   $('mSav').value=(+item.s!==autoS)?item.s:"";
   if(Array.isArray(item.dedList)&&item.dedList.length)DED_ITEMS=item.dedList.map(x=>({type:x.type||'custom',amt:x.amt,custom:x.type==='custom'?x.label:''}));
@@ -1206,8 +1219,8 @@ function renderWList(){
   let vw=isViewerMode();
   $('wList').innerHTML=getW().map((x,i)=>{
     let savVal=Math.round((+x.s||0)*100)/100;
-    if(vw)return`<div class="w-card"><div class="row" style="border:0;padding:2px 0"><b style="font-size:18px;color:#1b5e20">👤 ${x.n}</b><span style="font-size:16px;color:#0d47a1">สะสม: <b>${savVal.toLocaleString()} บ.</b></span></div></div>`;
-    return`<div class="w-card"><div class="w-top"><input id="en${i}" value="${x.n}" placeholder="ชื่อคนงาน"><button type="button" class="br" style="margin:0;padding:8px" onclick="delW(${i})">🗑️ ลบ</button></div><label style="font-size:15px;margin:2px 0">ยอดสะสมคงเหลือ (บาท)</label><div style="display:flex;gap:6px;align-items:center"><input type="number" step="0.01" id="es${i}" class="yel" value="${savVal}"><button type="button" class="bo" style="width:auto;margin:0;padding:10px 12px;white-space:nowrap" onclick="paySav(${i})">💸 จ่ายสะสม</button></div></div>`;
+    if(vw)return`<div class="w-card"><div class="row" style="border:0;padding:2px 0"><b style="font-size:18px;color:#1b5e20">👤 ${esc(x.n)}</b><span style="font-size:16px;color:#0d47a1">สะสม: <b>${savVal.toLocaleString()} บ.</b></span></div></div>`;
+    return`<div class="w-card"><div class="w-top"><input id="en${i}" value="${esc(x.n)}" placeholder="ชื่อคนงาน"><button type="button" class="br" style="margin:0;padding:8px" onclick="delW(${i})">🗑️ ลบ</button></div><label style="font-size:15px;margin:2px 0">ยอดสะสมคงเหลือ (บาท)</label><div style="display:flex;gap:6px;align-items:center"><input type="number" step="0.01" id="es${i}" class="yel" value="${savVal}"><button type="button" class="bo" style="width:auto;margin:0;padding:10px 12px;white-space:nowrap" onclick="paySav(${i})">💸 จ่ายสะสม</button></div></div>`;
   }).join('');
 }
 function paySav(i){
@@ -1242,7 +1255,7 @@ function showDeletedW(){
   let W=getW(),ids=new Set(W.map(x=>x.id)),dm=new Map();
   getH().forEach(x=>{if(!ids.has(x.wid)){if(!dm.has(x.wid))dm.set(x.wid,{id:x.wid,n:x.wn||"คนงานเก่า",s:0});dm.get(x.wid).s+=x.s;}});
   let list=[...dm.values()];
-  $('delWBox').innerHTML=list.length?`<div class="detail-box">`+list.map(d=>`<div class="row" style="border:0"><span><b>${d.n}</b> (สะสม ${d.s.toLocaleString()} บ.)</span><button type="button" class="bg" style="width:auto;margin:0;padding:6px 12px" onclick="restoreOldW(${d.id})">ดึงกลับ</button></div>`).join('')+`</div>`:`<p style="color:#666;text-align:center;margin:8px 0">ไม่มีคนงานที่ลบไปแล้ว</p>`;
+  $('delWBox').innerHTML=list.length?`<div class="detail-box">`+list.map(d=>`<div class="row" style="border:0"><span><b>${esc(d.n)}</b> (สะสม ${d.s.toLocaleString()} บ.)</span><button type="button" class="bg" style="width:auto;margin:0;padding:6px 12px" onclick="restoreOldW(${d.id})">ดึงกลับ</button></div>`).join('')+`</div>`:`<p style="color:#666;text-align:center;margin:8px 0">ไม่มีคนงานที่ลบไปแล้ว</p>`;
 }
 function restoreOldW(wid){
   if(isViewerMode())return;
@@ -1358,7 +1371,7 @@ function renderDaily(){
   let totRem=tt-ts-tp;
   $('dailySum').innerHTML=days.length?`<p style="font-size:14px;color:#555;margin:6px 0">* แตะที่วันที่เพื่อดูรายชื่อคนงานที่มาขาย</p><div style="overflow-x:auto;width:100%"><table><tr><th>วันที่ขาย</th><th>คนงาน</th><th>นน.(กก.)</th><th>ยอดขาย</th><th>หักสะสม</th><th>หักอื่นๆ</th><th>จ่ายคนงาน</th><th>คงเหลือ</th></tr>`+days.map(r=>{
     let rem=r.t-r.s-r.p;
-    return`<tr class="click-row" onclick="showDayDetail('${r.d}')"><td style="text-align:center;color:#1565c0;text-decoration:underline"><b>${fmtThaiDate(r.d,true)}</b></td><td style="text-align:center">${r.wids.size} คน</td><td>${r.w.toLocaleString()}</td><td>${r.t.toLocaleString()}</td><td>${r.s?r.s.toLocaleString():'-'}</td><td>${r.dAmt?r.dAmt.toLocaleString():'-'}</td><td>${r.p.toLocaleString()}</td><td><b>${rem.toLocaleString()}</b></td></tr>`;
+    return`<tr class="click-row" onclick="showDayDetail(${jsArg(r.d)})"><td style="text-align:center;color:#1565c0;text-decoration:underline"><b>${fmtThaiDate(r.d,true)}</b></td><td style="text-align:center">${r.wids.size} คน</td><td>${r.w.toLocaleString()}</td><td>${r.t.toLocaleString()}</td><td>${r.s?r.s.toLocaleString():'-'}</td><td>${r.dAmt?r.dAmt.toLocaleString():'-'}</td><td>${r.p.toLocaleString()}</td><td><b>${rem.toLocaleString()}</b></td></tr>`;
   }).join('')+`<tr style="background:#fffde7;font-weight:bold"><td colspan="2" style="text-align:center">รวม (${days.length} วัน)</td><td>${tw.toLocaleString()}</td><td>${tt.toLocaleString()}</td><td>${ts.toLocaleString()}</td><td>${td.toLocaleString()}</td><td>${tp.toLocaleString()}</td><td>${totRem.toLocaleString()}</td></tr></table></div>`:`<p style="color:#666;text-align:center;margin-top:15px">ไม่มีประวัติการขาย</p>`;
 }
 
@@ -1367,7 +1380,7 @@ function showDayDetail(dateStr){
   let W=getW(),list=[],vw=isViewerMode();
   getH().forEach((x,idx)=>{if(x.d===dateStr){let w=W.find(w=>w.id===x.wid);list.push({...x,idx,name:w?w.n:(stripNum(x.wn)||`คนงาน ${x.wid}`)});}});
   let actHdr=vw?'':'<th>จัดการ</th>';
-  $('dailyDetail').innerHTML=`<div class="detail-box"><div style="display:flex;justify-content:space-between;align-items:center;gap:6px"><b style="color:#33691e">รายละเอียด ${fmtThaiDate(dateStr,false)}</b><div style="display:flex;gap:4px"><button type="button" onclick="goToSlipDate('${dateStr}')" class="bb" style="width:auto;margin:0;padding:4px 10px;font-size:14px">🖨️ ดูสลิป</button><button type="button" onclick="$('dailyDetail').innerHTML=''" style="width:auto;margin:0;padding:4px 10px;background:#757575;font-size:14px">ปิด</button></div></div><table><tr><th>ชื่อ</th><th>นน.</th><th>ยอดขาย</th><th>สะสม</th><th>สุทธิ</th>${actHdr}</tr>`+list.map(c=>{let actTd=vw?'':`<td style="text-align:center;white-space:nowrap"><button type="button" class="act-sm bo" onclick="editLog(${c.idx},5)">แก้</button> <button type="button" class="act-sm br" onclick="delLog(${c.idx},5,'${dateStr}')">ลบ</button></td>`;return`<tr><td style="text-align:left"><b>${c.name}</b></td><td>${c.w.toLocaleString()}</td><td>${c.t.toLocaleString()}</td><td>${c.s.toLocaleString()}</td><td><b>${c.p.toLocaleString()}</b></td>${actTd}</tr>`;}).join('')+`</table></div>`;
+  $('dailyDetail').innerHTML=`<div class="detail-box"><div style="display:flex;justify-content:space-between;align-items:center;gap:6px"><b style="color:#33691e">รายละเอียด ${fmtThaiDate(dateStr,false)}</b><div style="display:flex;gap:4px"><button type="button" onclick="goToSlipDate(${jsArg(dateStr)})" class="bb" style="width:auto;margin:0;padding:4px 10px;font-size:14px">🖨️ ดูสลิป</button><button type="button" onclick="$('dailyDetail').innerHTML=''" style="width:auto;margin:0;padding:4px 10px;background:#757575;font-size:14px">ปิด</button></div></div><table><tr><th>ชื่อ</th><th>นน.</th><th>ยอดขาย</th><th>สะสม</th><th>สุทธิ</th>${actHdr}</tr>`+list.map(c=>{let actTd=vw?'':`<td style="text-align:center;white-space:nowrap"><button type="button" class="act-sm bo" onclick="editLog(${c.idx},5)">แก้</button> <button type="button" class="act-sm br" onclick="delLog(${c.idx},5,${jsArg(dateStr)})">ลบ</button></td>`;return`<tr><td style="text-align:left"><b>${esc(c.name)}</b></td><td>${c.w.toLocaleString()}</td><td>${c.t.toLocaleString()}</td><td>${c.s.toLocaleString()}</td><td><b>${c.p.toLocaleString()}</b></td>${actTd}</tr>`;}).join('')+`</table></div>`;
 }
 function goToSlipDate(dateStr){
   tab(6);
@@ -1375,7 +1388,7 @@ function goToSlipDate(dateStr){
 }
 function initSlipPage(){
   let dates=[...new Set(getH().map(x=>x.d))].sort((a,b)=>b.localeCompare(a));
-  $('prDateSel').innerHTML=dates.length?dates.map(d=>`<option value="${d}">${fmtThaiDate(d,false)}</option>`).join(''):`<option value="">ยังไม่มีข้อมูลการขาย</option>`;
+  $('prDateSel').innerHTML=dates.length?dates.map(d=>`<option value="${esc(d)}">${fmtThaiDate(d,false)}</option>`).join(''):`<option value="">ยังไม่มีข้อมูลการขาย</option>`;
   renderSlipList();
 }
 function renderSlipList(){
@@ -1388,12 +1401,12 @@ function renderSlipList(){
       curSlipItems.push({...x,idx,name:w?w.n:(stripNum(x.wn)||`คนงาน ${x.wid}`),cumSav});
     }
   });
-  $('slipChkList').innerHTML=`<label class="chk-row" style="background:#e8f5e9;border-color:#2e7d32"><input type="checkbox" id="schkSum" checked onchange="renderSlipPreview()"><span><b>📊 สรุปยอดขาย</b></span></label>`+curSlipItems.map((it,i)=>`<label class="chk-row"><input type="checkbox" id="schk${i}" checked onchange="renderSlipPreview()"><span><b>${it.name}</b> — ${it.w.toLocaleString()} กก. (${fmt2(it.p)} บ.)</span></label>`).join('');
+  $('slipChkList').innerHTML=`<label class="chk-row" style="background:#e8f5e9;border-color:#2e7d32"><input type="checkbox" id="schkSum" checked onchange="renderSlipPreview()"><span><b>📊 สรุปยอดขาย</b></span></label>`+curSlipItems.map((it,i)=>`<label class="chk-row"><input type="checkbox" id="schk${i}" checked onchange="renderSlipPreview()"><span><b>${esc(it.name)}</b> — ${it.w.toLocaleString()} กก. (${fmt2(it.p)} บ.)</span></label>`).join('');
   renderSlipPreview();
 }
 function toggleAllSlips(f){if($('schkSum'))$('schkSum').checked=f;curSlipItems.forEach((_,i)=>{if($('schk'+i))$('schk'+i).checked=f;});renderSlipPreview();}
 function renderSlipPreview(){
-  let html="",actCnt=getActivePlots().length,plotHtml=actCnt>1?`<div class="slip-plot">🌳 ${getCurPlot().name}</div>`:'';
+  let html="",actCnt=getActivePlots().length,plotHtml=actCnt>1?`<div class="slip-plot">🌳 ${esc(getCurPlot().name)}</div>`:'';
   if($('schkSum')?.checked&&curSlipItems.length){
     let d=$('prDateSel').value,wCnt=new Set(curSlipItems.map(x=>x.wid)).size;
     let totW=curSlipItems.reduce((a,b)=>a+b.w,0);
@@ -1417,23 +1430,23 @@ function renderSlipPreview(){
       let pageTag=chunks.length>1?` (หน้า ${pIdx+1}/${chunks.length})`:'';
       let rowsHtml=chunk.map(c=>{
         let ded=+c.dedAmt||0;
-        return`<tr><td style="text-align:left"><b>${c.name}</b></td><td>${c.w.toLocaleString()}</td><td>${c.t.toLocaleString()}</td><td>${c.s.toLocaleString()}</td><td>${ded?ded.toLocaleString():'-'}</td><td><b>${c.p.toLocaleString()}</b></td><td>${(c.t-c.s-c.p).toLocaleString()}</td></tr>`;
+        return`<tr><td style="text-align:left"><b>${esc(c.name)}</b></td><td>${c.w.toLocaleString()}</td><td>${c.t.toLocaleString()}</td><td>${c.s.toLocaleString()}</td><td>${ded?ded.toLocaleString():'-'}</td><td><b>${c.p.toLocaleString()}</b></td><td>${(c.t-c.s-c.p).toLocaleString()}</td></tr>`;
       }).join('');
       html+=`<div class="slip-page"><div class="slip-portrait"><div class="slip-card"><div class="slip-hdr">สรุปยอดขายขี้ยางประจำวัน${pageTag}</div><div class="slip-body">${plotHtml}<div class="slip-sub">วันที่ ${fmtThaiDate(d,false)}</div>${isFirst?summaryBoxes:''}<table class="sum-tbl">${tblHdr}${rowsHtml}${isLast?totalRow:''}</table></div></div></div></div>`;
     });
   }
   curSlipItems.forEach((c,i)=>{
     if($('schk'+i)?.checked){
-      let wPct=c.t?Math.round((c.i/c.t)*1000)/10:40;
-      let sPct=c.i?Math.round((c.s/c.i)*1000)/10:0;
+      let pcs=recPct(c),wPct=pcs.wp;
+      let sPct=pcs.sp==null?0:pcs.sp;
       let yrBE=Number(c.d.slice(0,4))+543;
       let dedLines="";
       if(Array.isArray(c.dedList)&&c.dedList.length){
-        dedLines=c.dedList.map(d=>`<div class="slip-line" style="color:#c62828"><span>${d.label}</span><span>-${fmt2(d.amt)}</span></div>`).join('');
+        dedLines=c.dedList.map(d=>`<div class="slip-line" style="color:#c62828"><span>${esc(d.label)}</span><span>-${fmt2(d.amt)}</span></div>`).join('');
       }else if(+c.dedAmt>0){
-        dedLines=`<div class="slip-line" style="color:#c62828"><span>${c.dedLabel||'หักอื่นๆ'}</span><span>-${fmt2(c.dedAmt)}</span></div>`;
+        dedLines=`<div class="slip-line" style="color:#c62828"><span>${esc(c.dedLabel||'หักอื่นๆ')}</span><span>-${fmt2(c.dedAmt)}</span></div>`;
       }
-      let card=`<div class="slip-card"><div class="slip-hdr">ใบจ่ายเงินขายขี้ยางก้อน</div><div class="slip-body">${plotHtml}<div class="slip-sub">${fmtThaiDate(c.d,false)}</div><div class="slip-name">${c.name}</div><div class="slip-line"><span>น้ำหนัก (กก.)</span><span>${c.w.toLocaleString()}</span></div><div class="slip-line"><span>ราคา (บาท/กก.)</span><span>${fmt2(c.pr)}</span></div><div class="slip-line"><span>ยอดขาย (บาท)</span><span>${fmt2(c.t)}</span></div><div class="slip-line"><span>ส่วนแบ่ง ${wPct}%</span><span>${fmt2(c.i)}</span></div><div class="slip-line"><span>หักสะสม ${sPct}%</span><span>${fmt2(c.s)}</span></div>${dedLines}<div class="slip-line slip-net"><span>จ่ายสุทธิ (บาท)</span><span>${fmt2(c.p)}</span></div><div class="slip-line" style="margin-top:6px"><span>สะสมปี ${yrBE} ถึงครั้งนี้</span><span>${fmt2(c.cumSav)}</span></div><div class="slip-note">${c.nt||'อื่น ๆ / หมายเหตุ'}</div></div></div>`;
+      let card=`<div class="slip-card"><div class="slip-hdr">ใบจ่ายเงินขายขี้ยางก้อน</div><div class="slip-body">${plotHtml}<div class="slip-sub">${fmtThaiDate(c.d,false)}</div><div class="slip-name">${esc(c.name)}</div><div class="slip-line"><span>น้ำหนัก (กก.)</span><span>${c.w.toLocaleString()}</span></div><div class="slip-line"><span>ราคา (บาท/กก.)</span><span>${fmt2(c.pr)}</span></div><div class="slip-line"><span>ยอดขาย (บาท)</span><span>${fmt2(c.t)}</span></div><div class="slip-line"><span>ส่วนแบ่ง ${wPct}%</span><span>${fmt2(c.i)}</span></div><div class="slip-line"><span>หักสะสม ${sPct}%</span><span>${fmt2(c.s)}</span></div>${dedLines}<div class="slip-line slip-net"><span>จ่ายสุทธิ (บาท)</span><span>${fmt2(c.p)}</span></div><div class="slip-line" style="margin-top:6px"><span>สะสมปี ${yrBE} ถึงครั้งนี้</span><span>${fmt2(c.cumSav)}</span></div><div class="slip-note">${esc(c.nt||'อื่น ๆ / หมายเหตุ')}</div></div></div>`;
       html+=`<div class="slip-page"><div class="slip-portrait">${card}</div></div>`;
     }
   });
