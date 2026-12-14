@@ -764,9 +764,9 @@ function loadPlots(){
 
 let PLOTS=loadPlots();
 const getActivePlots=()=>{let act=PLOTS.filter(p=>!p.hidden);return act.length?act:PLOTS;};
-let curPlotId=ls.getItem('rbCurPlotId')||getActivePlots().at(0).id;
-if(!getActivePlots().some(p=>p.id===curPlotId))curPlotId=getActivePlots().at(0).id;
-const getCurPlot=()=>PLOTS.find(x=>x.id===curPlotId)||(curPlotId=getActivePlots().at(0).id,getActivePlots().at(0));
+let curPlotId=ls.getItem('rbCurPlotId')||getActivePlots()[0].id;
+if(!getActivePlots().some(p=>p.id===curPlotId))curPlotId=getActivePlots()[0].id;
+const getCurPlot=()=>PLOTS.find(x=>x.id===curPlotId)||(curPlotId=getActivePlots()[0].id,getActivePlots()[0]);
 const getW=()=>getCurPlot().W;
 const setW=a=>getCurPlot().W=a;
 const getH=()=>getCurPlot().H;
@@ -824,14 +824,14 @@ function mergeCloudPlots(cloudArr){
   if(!finalPlots.length)finalPlots=normPlots([{id:'plot_1',name:'แปลงที่ 1',hidden:false,W:[{id:Date.now(),n:"คนงาน 1",s:0}],H:[]}]);
   PLOTS=finalPlots;
   let act=getActivePlots();
-  if(!act.some(p=>p.id===curPlotId)){curPlotId=act.at(0).id;ls.setItem('rbCurPlotId',curPlotId);}
+  if(!act.some(p=>p.id===curPlotId)){curPlotId=act[0].id;ls.setItem('rbCurPlotId',curPlotId);}
   ['rbDelRids','rbEditRids','rbNewPids','rbDelPids','rbDelWids','rbEditPids'].forEach(k=>ls.removeItem(k));
   ls.setItem('rbPlotsV1',JSON.stringify(PLOTS));
   return addedCnt;
 }
 function renderPlotSelector(){
   let act=getActivePlots();
-  if(!act.some(p=>p.id===curPlotId)){curPlotId=act.at(0).id;ls.setItem('rbCurPlotId',curPlotId);}
+  if(!act.some(p=>p.id===curPlotId)){curPlotId=act[0].id;ls.setItem('rbCurPlotId',curPlotId);}
   $('plotBar').classList.toggle('hide',act.length<=1);
   $('plotSel').innerHTML=act.map(p=>`<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('');
   $('plotSel').value=curPlotId;
@@ -904,7 +904,7 @@ async function applyCloudData(d){
     let nextPlots=normPlots(d.plots);
     if(JSON.stringify(nextPlots)!==JSON.stringify(PLOTS)){
       PLOTS=nextPlots;let act=getActivePlots();
-      if(!act.some(p=>p.id===curPlotId))curPlotId=act.at(0).id;
+      if(!act.some(p=>p.id===curPlotId))curPlotId=act[0].id;
       ls.setItem('rbPlotsV1',JSON.stringify(PLOTS));changed=true;
     }
   }else if(d.W){
@@ -1136,13 +1136,30 @@ function calc(man){
   let newS=Math.round((base+sav)*100)/100;
   S={tot,inc,sav,ded,net,newS};
   $('vTot').innerText=tot.toLocaleString()+" บ.";$('vInc').innerText=inc.toLocaleString()+" บ.";
-  $('vNet').innerText=net.toLocaleString()+" บ.";$('vOld').innerText=base.toLocaleString();
+  $('vNet').innerText=net.toLocaleString()+" บ.";$('vNet').style.color=net<0?'#c62828':'';$('vOld').innerText=base.toLocaleString();
   $('vNew').innerText=newS.toLocaleString()+" บ.";
+}
+function checkEntry(f){
+  let dOk=/^\d{4}-\d{2}-\d{2}$/.test(f.dt)&&new Date(f.dt+'T00:00:00Z').toISOString().slice(0,10)===f.dt;
+  if(!dOk)return'กรุณาเลือกวันที่ขายให้ถูกต้อง';
+  if(!(f.wt>0)||!(f.prc>0))return'กรุณาใส่ราคาและน้ำหนัก';
+  if(!isFinite(f.wp)||f.wp<0||f.wp>100)return'% คนงานต้องอยู่ระหว่าง 0 ถึง 100';
+  if(!isFinite(f.sp)||f.sp<0||f.sp>100)return'% หักสะสมต้องอยู่ระหว่าง 0 ถึง 100';
+  if(!isFinite(f.sav)||f.sav<0)return'ยอดหักสะสมต้องไม่ติดลบ';
+  if(f.net<0)return`ยอดหักเกินรายได้คนงาน\nรายได้ ${f.inc.toLocaleString()} บ.\nหักสะสม ${f.sav.toLocaleString()} บ.\nหักอื่นๆ ${f.ded.toLocaleString()} บ.\nจ่ายสุทธิจะติดลบ กรุณาตรวจสอบ`;
+  return'';
 }
 function save(){
   if(isViewerMode())return;
-  if(!+$('wt').value||!+$('prc').value)return showIosAlert("กรุณาใส่ราคาและน้ำหนัก");
+  calc(1);
+  let chkErr=checkEntry({dt:$('dt').value,wt:+$('wt').value,prc:+$('prc').value,wp:$('wp').value.trim()===''?NaN:+$('wp').value,sp:$('sp').value.trim()===''?NaN:+$('sp').value,sav:S.sav,ded:S.ded,inc:S.inc,net:S.net});
+  if(chkErr)return showIosAlert(chkErr);
   let W=getW(),H=getH(),i=+$('wSel').value,pName=getCurPlot().name;
+  if($('dt').value>getThaiToday()&&!confirm(`วันที่ ${fmtThaiDate($('dt').value,false)} อยู่ในอนาคต\nต้องการบันทึกต่อหรือไม่?`))return;
+  if(editIdx<0){
+    let dup=H.find(h=>h.wid===W[i].id&&h.d===$('dt').value);
+    if(dup&&!confirm(`มีรายการของ \"${W[i].n}\" วันที่ ${fmtThaiDate(dup.d,false)} อยู่แล้ว (นน. ${(+dup.w).toLocaleString()} กก.)\nต้องการบันทึกเพิ่มอีกรายการหรือไม่?`))return;
+  }
   let cleanDeds=DED_ITEMS.filter(x=>(+x.amt||0)>0).map(x=>({type:x.type,label:x.type==='custom'?(x.custom.trim()||'หักอื่นๆ'):x.type,amt:Math.max(0,+x.amt||0)}));
   let dAmt=cleanDeds.reduce((s,x)=>s+x.amt,0);
   let noteTxt=cleanDeds.map(x=>`${x.label}: ${x.amt.toLocaleString()} บ.`).join(' | ');
@@ -1271,6 +1288,7 @@ function saveW(){
   for(let i=0;i<W.length;i++){
     let nm=stripNum($('en'+i)?.value||W[i].n),ns=+($('es'+i)?.value||0),os=+W[i].s||0;
     if(!nm)return alert("กรุณากรอกชื่อให้ครบครับ");
+    if(!isFinite(ns)||ns<0)return alert(`ยอดสะสมของ "${nm}" ต้องเป็นตัวเลขที่ไม่ติดลบครับ`);
     let low=nm.toLowerCase();if(seen.has(low))return alert(`ชื่อ "${nm}" ซ้ำกันครับ`);
     if(H.some(h=>!ids.has(h.wid)&&stripNum(h.wn).toLowerCase()===low))return alert(`ชื่อ "${nm}" ซ้ำประวัติเก่า!`);
     if(W[i].n!==nm){changes.push(`ชื่อ ${W[i].n} -> ${nm}`);markEditRid('w_'+W[i].id);}
@@ -1504,7 +1522,7 @@ function hideCurPlot(){
   let act=getActivePlots();if(act.length<=1)return alert("ต้องเหลือแปลงที่ใช้งานอย่างน้อย 1 แปลงครับ");
   let curP=getCurPlot();if(!confirm(`👁️‍🗨️ ซ่อนแปลง "${curP.name}" ชั่วคราว?\n(ข้อมูลยังอยู่ครบ กู้คืนได้)`))return;
   curP.hidden=true;markEditPid(curP.id);addActLog(`👁️‍🗨️ ซ่อนแปลง "${curP.name}"`);
-  curPlotId=getActivePlots().at(0).id;saveAllData();switchPlot(curPlotId);alert(`ซ่อน "${curP.name}" เรียบร้อย`);
+  curPlotId=getActivePlots()[0].id;saveAllData();switchPlot(curPlotId);alert(`ซ่อน "${curP.name}" เรียบร้อย`);
 }
 function unhidePlot(pid){
   let p=PLOTS.find(x=>x.id===pid);if(!p)return;
@@ -1513,7 +1531,7 @@ function unhidePlot(pid){
 async function deleteCurPlot(){
   if(PLOTS.length<=1)return alert("ต้องมีอย่างน้อย 1 แปลงครับ");
   let curP=getCurPlot();if(!confirm(`⚠️ ยืนยันลบแปลง "${curP.name}"?`)||!confirm(`ยืนยันสุดท้าย: ลบถาวร?`))return;
-  addActLog(`🗑️ ลบแปลง "${curP.name}"`);PLOTS=PLOTS.filter(p=>p.id!==curPlotId);curPlotId=getActivePlots().at(0).id;
+  addActLog(`🗑️ ลบแปลง "${curP.name}"`);PLOTS=PLOTS.filter(p=>p.id!==curPlotId);curPlotId=getActivePlots()[0].id;
   let delPids=JSON.parse(ls.getItem('rbDelPids')||'[]');if(!delPids.includes(curP.id))delPids.push(curP.id);
   ls.setItem('rbDelPids',JSON.stringify(delPids));ls.setItem('rbPlotsV1',JSON.stringify(PLOTS));ls.setItem('rbCurPlotId',curPlotId);
   ls.setItem('rbDirty','1');await syncCloud(1);switchPlot(curPlotId);alert("ลบแปลงเรียบร้อยแล้ว");
@@ -1576,7 +1594,7 @@ async function doRestore(){
     if(Array.isArray(d.viewers)){VIEWERS=d.viewers;ls.setItem('rbViewers',JSON.stringify(VIEWERS));}
     if(d.devices&&typeof d.devices==='object'){DEVICES=d.devices;ls.setItem('rbDevices',JSON.stringify(DEVICES));}
     if(Array.isArray(d.actLogs)){ACT_LOGS=d.actLogs;ls.setItem('rbActLogs',JSON.stringify(ACT_LOGS));}
-    if(Array.isArray(d.plots)&&d.plots.length){PLOTS=normPlots(d.plots);curPlotId=getActivePlots().at(0).id;}
+    if(Array.isArray(d.plots)&&d.plots.length){PLOTS=normPlots(d.plots);curPlotId=getActivePlots()[0].id;}
     else if(d.W&&d.H){PLOTS=normPlots([{id:'plot_1',name:'แปลงที่ 1',hidden:false,W:d.W,H:d.H.map(x=>({...x,wid:x.wid||(d.W[x.wi]?d.W[x.wi].id:1)}))}]);curPlotId='plot_1';}
     else throw 0;
     ['rbDirty','rbDelRids','rbEditRids','rbNewPids','rbDelPids','rbEditPids','rbDelDevs','rbDelViewers'].forEach(k=>ls.removeItem(k));
