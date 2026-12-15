@@ -211,6 +211,13 @@ th{background:#e8f5e9;text-align:center}
 <button type="button" class="bk" style="font-size:13px" onclick="clearActLogs()">🗑️ ล้างประวัติการแก้ไข</button>
 </div>
 <div class="admin-sec">
+<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+<h3 style="margin:0">📍 พิกัดตอนจดบันทึก</h3>
+<button type="button" class="bb" style="width:auto;margin:0;padding:4px 10px;font-size:13px" onclick="renderLocList(true)">🔄 รีเฟรช</button>
+</div>
+<div id="locListBox"></div>
+</div>
+<div class="admin-sec">
 <h3>🚀 อัปเดตทุกเครื่อง</h3>
 <button type="button" class="bo" style="font-size:14px;margin-top:0" onclick="forceUpdateAll()">📢 บังคับรีเฟรชทุกเครื่อง</button>
 <div style="font-size:12px;color:#546e7a;margin-top:6px">* กดหลังอัปไฟล์ขึ้นโฮสต์แล้ว</div>
@@ -609,13 +616,30 @@ function clearActLogs(){
   ls.setItem('rbClearLogs','1');
   renderActLogs();saveAllData();
 }
+let actLogBusy=false;
 async function refreshActLogs(){
   if(!$('actLogBox'))return;
-  $('actLogBox').innerHTML=`<p style="color:#1565c0;text-align:center;margin:10px 0">⏳ กำลังดึงข้อมูล...</p>`;
-  await syncCloud(ls.getItem('rbDirty')==='1'?1:0);
-  renderActLogs();
-  renderDeviceList();
-  renderViewerList();
+  /* 1) แสดงจากข้อมูลในเครื่องทันที ไม่รอเน็ต */
+  renderActLogs();renderDeviceList();renderViewerList();renderLocList(true);
+  if(actLogBusy||!navigator.onLine)return;
+  actLogBusy=true;
+  try{
+    /* ถ้ามีข้อมูลค้างส่ง ให้ส่งขึ้นเบื้องหลัง ไม่รอ */
+    if(!isViewerMode()&&ls.getItem('rbDirty')==='1')syncCloud(1).then(()=>{renderActLogs();renderLocList();});
+    /* 2) ดึงเฉพาะก้อนประวัติ (เล็กมาก) แทนการโหลดฐานข้อมูลทั้งหมด */
+    let r=await fetch(FB_URL.replace('/rubberData.json','/rubberData/actLogs.json'));
+    if(r.ok&&ls.getItem('rbClearLogs')!=='1'){
+      let a=await r.json();
+      if(a&&!Array.isArray(a))a=Object.values(a);
+      if(Array.isArray(a)){
+        let seen=new Set(ACT_LOGS.map(x=>x.t+x.m)),n=0;
+        a.forEach(x=>{if(x&&x.m&&!seen.has(x.t+x.m)){ACT_LOGS.push(x);n++;}});
+        if(ACT_LOGS.length>100)ACT_LOGS.length=100;
+        if(n){ls.setItem('rbActLogs',JSON.stringify(ACT_LOGS));renderActLogs();}
+      }
+    }
+  }catch(e){}
+  actLogBusy=false;
 }
 function getThaiToday(){
   let d=new Date(Date.now()+7*3600000);
@@ -746,7 +770,7 @@ function normPlots(arr){
     hidden:!!p.hidden,
     W:(p.W&&p.W.length?p.W:[{id:Date.now()+idx,n:"คนงาน 1",s:0}]).map((x,i)=>({id:num(x.id)||(i+1),n:String(stripNum(x.n)||x.n||''),s:+x.s||0})),
     H:(p.H||[]).map((x,hi)=>({...x,rid:String(x.rid||('r_'+x.d+'_'+x.wid+'_'+x.w+'_'+hi)),nt:String(x.nt||""),wn:String(stripNum(x.wn)||x.wn||""),
-      d:dstr(x.d),wid:num(x.wid),w:num(x.w),pr:num(x.pr),t:num(x.t),i:num(x.i),s:num(x.s),p:num(x.p),dedAmt:num(x.dedAmt),...(x.wp!=null?{wp:num(x.wp)}:{}),...(x.sp!=null?{sp:num(x.sp)}:{}),
+      d:dstr(x.d),wid:num(x.wid),w:num(x.w),pr:num(x.pr),t:num(x.t),i:num(x.i),s:num(x.s),p:num(x.p),dedAmt:num(x.dedAmt),...(x.loc&&Number.isFinite(+x.loc.la)&&Number.isFinite(+x.loc.lo)?{loc:{la:+x.loc.la,lo:+x.loc.lo,ac:num(x.loc.ac),t:num(x.loc.t)}}:{}),...(x.wp!=null?{wp:num(x.wp)}:{}),...(x.sp!=null?{sp:num(x.sp)}:{}),
       ...(Array.isArray(x.dedList)?{dedList:x.dedList.map(d=>({type:String(d&&d.type||''),label:String(d&&d.label||''),amt:num(d&&d.amt)}))}:{})}))
   }));
 }
@@ -1063,6 +1087,22 @@ function markEditPid(id){let a=JSON.parse(ls.getItem('rbEditPids')||'[]');if(!a.
 function markEditRid(id){let a=JSON.parse(ls.getItem('rbEditRids')||'[]');if(!a.includes(id)){a.push(id);ls.setItem('rbEditRids',JSON.stringify(a));}}
 function markDelRid(id){let a=JSON.parse(ls.getItem('rbDelRids')||'[]');if(!a.includes(id)){a.push(id);ls.setItem('rbDelRids',JSON.stringify(a));}}
 function saveAllData(){if(isViewerMode())return;lastSaveTime=Date.now();ls.setItem('rbPlotsV1',JSON.stringify(PLOTS));ls.setItem('rbCurPlotId',curPlotId);ls.setItem('rbDirty','1');syncCloud(1);}
+/* ===== พิกัดตอนจดบันทึก (เก็บเงียบๆ ไม่รอ ไม่ทำให้แอปช้า) ===== */
+let LOC=null,locShow=30;
+function warmLoc(){
+  if(isViewerMode()||!navigator.geolocation)return;
+  try{navigator.geolocation.getCurrentPosition(p=>{LOC={la:+p.coords.latitude.toFixed(5),lo:+p.coords.longitude.toFixed(5),ac:Math.round(p.coords.accuracy||0),t:Date.now()};},()=>{},{enableHighAccuracy:false,maximumAge:120000,timeout:8000});}catch(e){}
+}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)warmLoc();});
+function renderLocList(reset){
+  let box=$('locListBox');if(!box)return;
+  if(reset)locShow=30;
+  let all=[];
+  PLOTS.forEach(p=>p.H.forEach(h=>{if(h.loc)all.push({pn:p.name,h});}));
+  all.sort((a,b)=>(b.h.d||'').localeCompare(a.h.d||'')||String(b.h.rid).localeCompare(String(a.h.rid)));
+  if(!all.length){box.innerHTML='<p style="color:#78909c;text-align:center;margin:10px 0">ยังไม่มีรายการที่มีพิกัด</p>';return;}
+  box.innerHTML=all.slice(0,locShow).map(({pn,h})=>`<div class="row" style="font-size:13px"><span>${fmtThaiDate(h.d,true)} • <b>${esc(h.wn)}</b><br><small style="color:#607d8b">${esc(pn)} • ±${h.loc.ac||'?'} ม.</small></span><a href="https://www.google.com/maps?q=${h.loc.la},${h.loc.lo}" target="_blank" rel="noopener noreferrer" style="white-space:nowrap;color:#1565c0;font-weight:bold">🗺️ แผนที่</a></div>`).join('')+(all.length>locShow?`<button type="button" class="bk" style="font-size:13px" onclick="locShow+=30;renderLocList()">ดูเพิ่ม (อีก ${all.length-locShow})</button>`:'')+`<div style="font-size:12px;color:#546e7a;margin-top:6px">มีพิกัดทั้งหมด ${all.length} รายการ</div>`;
+}
 const fmt2=n=>Number(n||0).toLocaleString('th-TH',{minimumFractionDigits:2,maximumFractionDigits:2});
 function fmtThaiDate(str,short){let[y,m,d]=str.split('-');if(!d)return str;let be=Number(y)+543;return`${Number(d)} ${short?M[m-1]:MF[m-1]} ${short?String(be).slice(-2):be}`;}
 function init(){
@@ -1165,6 +1205,9 @@ function save(){
   let noteTxt=cleanDeds.map(x=>`${x.label}: ${x.amt.toLocaleString()} บ.`).join(' | ');
   let rid=editIdx>=0?(H[editIdx].rid||('rec_'+Date.now())):('rec_'+Date.now()+'_'+Math.floor(Math.random()*1000));
   let rec={rid,wid:W[i].id,wn:W[i].n,d:$('dt').value,pr:+$('prc').value,w:+$('wt').value,t:S.tot,i:S.inc,s:S.sav,p:S.net,dedList:cleanDeds,dedAmt:dAmt,nt:noteTxt,wp:+$('wp').value||0,sp:+$('sp').value||0};
+  if(editIdx>=0){if(H[editIdx].loc)rec.loc=H[editIdx].loc;}
+  else if(LOC&&Date.now()-LOC.t<7200000)rec.loc={la:LOC.la,lo:LOC.lo,ac:LOC.ac,t:LOC.t};
+  warmLoc();
   if(editIdx>=0){
     let old=H[editIdx],oldW=W.find(w=>w.id===old.wid),rt=editFromTab||4,rd=$('dt').value;
     let diffs=[];
@@ -1231,6 +1274,7 @@ function tab(n){
   if(n==4){fillPersonDropdown();fillYears();renderPerson();}
   if(n==5){fillYears();renderDaily();}
   if(n==6)initSlipPage();
+  if(n==1)warmLoc();
 }
 function renderWList(){
   let vw=isViewerMode();
@@ -1607,7 +1651,7 @@ async function doRestore(){
 
 if(isSessionValid()){
   ensureDeviceName();$('loginBox').classList.add('hide');$('appMain').classList.remove('hide');
-  applyRoleUI();init();syncCloud(0);pingDeviceOnline();
+  applyRoleUI();init();syncCloud(0);pingDeviceOnline();warmLoc();
   if(isViewerMode())tab(5);
 }else{updatePinLockUI();}
 </script>
