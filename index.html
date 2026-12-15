@@ -393,10 +393,7 @@ function cfmDone(v){
   let r=cfmRes;cfmRes=null;if(r)r(v);
 }
 function showIosAlert(msg,cb){
-  $('iosAlertMsg').innerText=msg;
-  iosAlertCb=cb||null;
-  $('iosAlertOverlay').classList.remove('hide');
-  setTimeout(()=>$('iosAlertBtn')?.focus(),30);
+  cfm(String(msg),'ตกลง',true).then(ok=>{if(ok&&typeof cb==='function')cb();});
 }
 function closeIosAlert(){
   $('iosAlertOverlay').classList.add('hide');
