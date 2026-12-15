@@ -121,9 +121,35 @@ th{background:#e8f5e9;text-align:center}
   .slip-portrait .sum-tbl th,.slip-portrait .sum-tbl td{padding:9px 6px}
   .slip-card{width:100%;height:100%}
 }
+.cfm-overlay{position:fixed;top:0;left:0;width:100%;height:100%;height:100dvh;background:rgba(0,0,0,.45);z-index:100000;justify-content:center;align-items:center;padding:16px}
+.cfm-box{width:100%;max-width:320px;max-height:85vh;display:flex;flex-direction:column;background:#fff;border-radius:14px;overflow:hidden;box-shadow:0 8px 24px rgba(0,0,0,.35);animation:iosPop .18s ease-out}
+.cfm-msg{padding:22px 18px;font-size:16px;line-height:1.5;color:#263238;white-space:pre-line;text-align:center;overflow-y:auto;word-break:break-word}
+.cfm-btns{display:flex;border-top:1px solid #e0e0e0;flex:none}
+.cfm-btns button{flex:1;margin:0;border:0;border-radius:0;background:#fff;padding:14px 8px;font-size:17px;font-weight:bold;cursor:pointer}
+.cfm-no{color:#546e7a;border-right:1px solid #e0e0e0!important}
+.cfm-ok{color:#c62828}
 </style>
 </head>
 <body>
+<div id="cfmOverlay" class="cfm-overlay no-print" style="display:none">
+  <div class="cfm-box">
+    <div id="cfmMsg" class="cfm-msg"></div>
+    <div class="cfm-btns">
+      <button type="button" id="cfmNo" class="cfm-no" onclick="cfmDone(false)">ยกเลิก</button>
+      <button type="button" id="cfmOk" class="cfm-ok" onclick="cfmDone(true)">ตกลง</button>
+    </div>
+  </div>
+</div>
+<div id="pmtOverlay" class="cfm-overlay no-print" style="display:none">
+  <div class="cfm-box">
+    <div id="pmtMsg" class="cfm-msg" style="padding-bottom:10px"></div>
+    <div style="padding:0 18px 18px"><input id="pmtInp" type="text" autocomplete="off" style="text-align:center" onkeydown="if(event.key==='Enter')pmtDone(true)"></div>
+    <div class="cfm-btns">
+      <button type="button" class="cfm-no" onclick="pmtDone(false)">ยกเลิก</button>
+      <button type="button" class="cfm-ok" style="color:#1565c0" onclick="pmtDone(true)">ตกลง</button>
+    </div>
+  </div>
+</div>
 <div id="iosAlertOverlay" class="ios-alert-overlay hide">
   <div class="ios-alert-box">
     <div id="iosAlertMsg" class="ios-alert-msg">บันทึกแล้ว!</div>
@@ -327,6 +353,45 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const jsArg=s=>esc(JSON.stringify(String(s==null?'':s)));
 let iosAlertCb=null;
+let cfmRes=null;
+function cfm(msg,okText,single){
+  return new Promise(res=>{
+    try{if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();}catch(e){}
+    if(cfmRes)cfmRes(false);
+    cfmRes=res;
+    $('cfmMsg').innerText=msg;
+    $('cfmOk').innerText=okText||'ตกลง';
+    $('cfmNo').style.display=single?'none':'';
+    $('cfmOk').style.color=single?'#1565c0':'';
+    $('cfmOverlay').style.display='flex';
+  });
+}
+function alertC(msg){return cfm(String(msg),'ตกลง',true).then(()=>{});}
+let pmtRes=null;
+function promptC(msg,def,opt){
+  opt=opt||{};
+  return new Promise(res=>{
+    if(pmtRes)pmtRes(null);
+    pmtRes=res;
+    let inp=$('pmtInp');
+    $('pmtMsg').innerText=msg;
+    inp.type=opt.pw?'password':'text';
+    inp.setAttribute('inputmode',opt.num?'numeric':(opt.dec?'decimal':'text'));
+    inp.value=def==null?'':String(def);
+    $('pmtOverlay').style.display='flex';
+    setTimeout(()=>{inp.focus();if(inp.select)inp.select();},60);
+  });
+}
+function pmtDone(ok){
+  let v=$('pmtInp').value;
+  $('pmtOverlay').style.display='none';
+  $('pmtInp').value='';
+  let r=pmtRes;pmtRes=null;if(r)r(ok?v:null);
+}
+function cfmDone(v){
+  $('cfmOverlay').style.display='none';
+  let r=cfmRes;cfmRes=null;if(r)r(v);
+}
 function showIosAlert(msg,cb){
   $('iosAlertMsg').innerText=msg;
   iosAlertCb=cb||null;
@@ -427,7 +492,7 @@ function getDeviceType(){
   if(/Mac/i.test(u))return"💻 Mac";
   return"🖥️ อุปกรณ์อื่น";
 }
-function ensureDeviceName(){
+async function ensureDeviceName(){
   if(isViewerMode()){
     let v=getCurViewer();
     let dn=v?`👁️ ${v.name}`:(ls.getItem('rbDevName')||"👁️ ผู้ดู");
@@ -438,9 +503,9 @@ function ensureDeviceName(){
   }
   let dn=(DEVICES[DEV_ID]?.name)||ls.getItem('rbDevName')||"";
   while(!dn.trim()){
-    let inp=prompt("📱 ใส่ชื่อเล่นตัวเอง");
+    let inp=await promptC("📱 ใส่ชื่อเล่นตัวเอง");
     if(inp!==null&&inp.trim())dn=inp.trim();
-    else alert("⚠️ ต้องตั้งชื่อเล่นก่อนครับ");
+    else await alertC("⚠️ ต้องตั้งชื่อเล่นก่อนครับ");
   }
   ls.setItem('rbDevName',dn);
   DEVICES[DEV_ID]={name:dn,type:getDeviceType(),last:Date.now()};
@@ -521,11 +586,11 @@ function renderDeviceList(){
     return`<div style="border:1px solid #cfd8dc;padding:8px;border-radius:6px;margin-bottom:6px;background:#fafafa"><div style="font-size:12px;color:#37474f;margin-bottom:4px"><b>${esc(d.type)}</b>${roleTag}<span style="color:#2e7d32;font-weight:bold">${isMe?' (เครื่องนี้)':''}</span><div id="dvtime_${esc(k)}" style="font-size:11px;color:#78909c">ใช้งานล่าสุด: ${lastTxt}</div>${locTxt}</div><div style="display:flex;gap:4px"><input type="text" id="dvinp_${esc(k)}" value="${esc(d.name||'')}" style="font-size:15px;padding:6px 8px"><button type="button" class="bg" style="width:auto;margin:0;padding:6px 10px;font-size:13px;white-space:nowrap" onclick="adminRenameDev(${jsArg(k)})">💾 บันทึก</button>${delBtn}</div></div>`;
   }).join('')+(keys.length>devShow?`<button type="button" class="bk" style="font-size:13px" onclick="devShow+=15;renderDeviceList()">ดูเพิ่ม (อีก ${keys.length-devShow})</button>`:'');
 }
-function adminRenameDev(k){
+async function adminRenameDev(k){
   let el=$('dvinp_'+k);
   if(!el)return;
   let nm=String(el.value||"").trim();
-  if(!nm)return alert("กรุณากรอกชื่อเล่นเครื่องครับ");
+  if(!nm)return await alertC("กรุณากรอกชื่อเล่นเครื่องครับ");
   let oldNm=DEVICES[k]?.name||"";
   if(oldNm===nm)return;
   DEVICES[k].name=nm;
@@ -534,12 +599,12 @@ function adminRenameDev(k){
   addActLog(`📱 แอดมินเปลี่ยนชื่ออุปกรณ์ "${oldNm}" ➔ "${nm}"`);
   saveAllData();
   renderDeviceList();
-  alert("เปลี่ยนชื่อเรียบร้อยครับ");
+  await alertC("เปลี่ยนชื่อเรียบร้อยครับ");
 }
 async function adminDelDev(k){
   if(k===DEV_ID)return;
   let nm=DEVICES[k]?.name||"อุปกรณ์";
-  if(!confirm(`🗑️ ยืนยันลบอุปกรณ์ "${nm}"?\n(เครื่องนี้จะถูกออกจากระบบทันที)`))return;
+  if(!await cfm(`🗑️ ยืนยันลบอุปกรณ์ "${nm}"?\n(เครื่องนี้จะถูกออกจากระบบทันที)`))return;
   let dd=JSON.parse(ls.getItem('rbDelDevs')||'[]');
   if(!dd.includes(k))dd.push(k);
   ls.setItem('rbDelDevs',JSON.stringify(dd));
@@ -566,23 +631,23 @@ function renderViewerList(){
 async function addViewerUser(){
   let nm=String($('newViewerName')?.value||"").trim();
   let pin=normPin($('newViewerPin')?.value||"");
-  if(!nm)return alert("กรุณากรอกชื่อผู้ดูครับ");
-  if(!/^\d{4,}$/.test(pin))return alert("กรุณากรอกรหัสผู้ดูเป็นตัวเลข 4 หลักขึ้นไปครับ");
-  if(VIEWERS.some(v=>v.name.toLowerCase()===nm.toLowerCase()))return alert(`มีชื่อผู้ดู "${nm}" อยู่แล้วครับ`);
+  if(!nm)return await alertC("กรุณากรอกชื่อผู้ดูครับ");
+  if(!/^\d{4,}$/.test(pin))return await alertC("กรุณากรอกรหัสผู้ดูเป็นตัวเลข 4 หลักขึ้นไปครับ");
+  if(VIEWERS.some(v=>v.name.toLowerCase()===nm.toLowerCase()))return await alertC(`มีชื่อผู้ดู "${nm}" อยู่แล้วครับ`);
   let vh=await hashPin(pin);
-  if(vh===APP_HASH||vh===ADMIN_HASH||VIEWERS.some(v=>v.hash===vh))return alert("รหัสนี้ซ้ำกับรหัสที่มีอยู่แล้ว กรุณาตั้งรหัสอื่นครับ");
+  if(vh===APP_HASH||vh===ADMIN_HASH||VIEWERS.some(v=>v.hash===vh))return await alertC("รหัสนี้ซ้ำกับรหัสที่มีอยู่แล้ว กรุณาตั้งรหัสอื่นครับ");
   VIEWERS.push({id:'vw_'+Date.now()+'_'+Math.floor(Math.random()*1000),name:nm,hash:vh,created:Date.now()});
   ls.setItem('rbViewers',JSON.stringify(VIEWERS));
   $('newViewerName').value="";$('newViewerPin').value="";
   addActLog(`👁️ เพิ่มรหัสผู้ดู "${nm}"`);
   renderViewerList();
   saveAllData();
-  alert(`เพิ่มรหัสผู้ดู "${nm}" เรียบร้อยแล้ว!`);
+  await alertC(`เพิ่มรหัสผู้ดู "${nm}" เรียบร้อยแล้ว!`);
 }
 async function delViewerUser(vid){
   let v=VIEWERS.find(x=>x.id===vid);
   if(!v)return;
-  if(!confirm(`🗑️ ยืนยันลบรหัสผู้ดู "${v.name}"?\n(ผู้ดูคนนี้จะไม่สามารถเข้าใช้งานได้อีก และจะถูกออกจากระบบทันที)`))return;
+  if(!await cfm(`🗑️ ยืนยันลบรหัสผู้ดู "${v.name}"?\n(ผู้ดูคนนี้จะไม่สามารถเข้าใช้งานได้อีก และจะถูกออกจากระบบทันที)`))return;
   let dv=JSON.parse(ls.getItem('rbDelViewers')||'[]');
   if(!dv.includes(vid))dv.push(vid);
   ls.setItem('rbDelViewers',JSON.stringify(dv));
@@ -599,7 +664,7 @@ async function delViewerUser(vid){
   renderViewerList();
   renderDeviceList();
   saveAllData();
-  alert(`ลบรหัสผู้ดู "${v.name}" เรียบร้อยแล้ว`);
+  await alertC(`ลบรหัสผู้ดู "${v.name}" เรียบร้อยแล้ว`);
 }
 function addActLog(msg){
   let d=new Date();
@@ -614,18 +679,18 @@ function renderActLogs(){
   if(!$('actLogBox'))return;
   $('actLogBox').innerHTML=ACT_LOGS.length?ACT_LOGS.slice(0,actShow).map(x=>`<div class="log-item" style="display:flex;justify-content:space-between;align-items:flex-start;gap:6px"><div style="min-width:0"><span class="log-time">🕒 ${esc(x.t)}${x.dev?` • <b>${esc(x.dev)}</b>`:''}</span><span>${esc(x.m)}</span></div><button type="button" class="br" style="width:auto;margin:0;padding:3px 7px;font-size:12px;flex:none" onclick="delActLog(${jsArg(x.t+x.m)})">🗑️</button></div>`).join('')+(ACT_LOGS.length>actShow?`<button type="button" class="bk" style="font-size:13px" onclick="actShow+=30;renderActLogs()">ดูเพิ่ม (อีก ${ACT_LOGS.length-actShow})</button>`:''):`<p style="color:#78909c;text-align:center;margin:10px 0">ยังไม่มีประวัติการแก้ไข</p>`;
 }
-function delActLog(key){
+async function delActLog(key){
   let i=ACT_LOGS.findIndex(x=>x.t+x.m===key);if(i<0)return;
   let it=ACT_LOGS[i];
-  if(!confirm(`ลบประวัติรายการนี้?\n\n🕒 ${it.t}${it.dev?' • '+it.dev:''}\n${it.m}`))return;
+  if(!await cfm(`ลบประวัติรายการนี้?\n\n🕒 ${it.t}${it.dev?' • '+it.dev:''}\n${it.m}`))return;
   let dl=JSON.parse(ls.getItem('rbDelLogs')||'[]');if(!dl.includes(key))dl.push(key);
   ls.setItem('rbDelLogs',JSON.stringify(dl));
   ACT_LOGS=ACT_LOGS.filter(x=>x.t+x.m!==key);
   ls.setItem('rbActLogs',JSON.stringify(ACT_LOGS));
   renderActLogs();saveAllData();
 }
-function clearActLogs(){
-  if(!confirm("⚠️ ยืนยันการล้างประวัติ?"))return;
+async function clearActLogs(){
+  if(!await cfm("⚠️ ยืนยันการล้างประวัติ?"))return;
   ACT_LOGS=[];
   ls.setItem('rbActLogs','[]');
   ls.setItem('rbClearLogs','1');
@@ -692,7 +757,7 @@ function updatePinLockUI(){
   }
 }
 async function adminUnlockPin(){
-  let pwd=prompt("🔐 ใส่รหัสผ่านแอดมิน:");
+  let pwd=await promptC("🔐 ใส่รหัสผ่านแอดมิน:","",{pw:true,num:true});
   if(pwd===null)return;
   let h=await hashPin(pwd);
   if(h===ADMIN_HASH||h===DEF_ADM_HASH){
@@ -700,8 +765,8 @@ async function adminUnlockPin(){
     if(pinTimer){clearInterval(pinTimer);pinTimer=null;}
     $('pinInp').disabled=false;$('btnLogin').disabled=false;
     $('pinErr').classList.add('hide');$('btnAdminUnlock').classList.add('hide');
-    alert("✅ ปลดล็อกเรียบร้อยแล้ว");$('pinInp').focus();
-  }else alert("❌ รหัสผ่านแอดมินไม่ถูกต้อง");
+    await alertC("✅ ปลดล็อกเรียบร้อยแล้ว");$('pinInp').focus();
+  }else await alertC("❌ รหัสผ่านแอดมินไม่ถูกต้อง");
 }
 async function checkPin(){
   if(updatePinLockUI())return;
@@ -746,7 +811,7 @@ async function checkPin(){
       ls.removeItem('rbViewerName');
       ls.setItem('rbAuthHash',APP_HASH);
     }
-    ensureDeviceName();
+    await ensureDeviceName();
     ls.removeItem('rbAuth');ls.removeItem('rbCustomPin');ls.removeItem('rbAdminPin');
     if(err)err.classList.add('hide');
     $('loginBox').classList.add('hide');$('appMain').classList.remove('hide');
@@ -819,7 +884,6 @@ function checkPendingUpdate(){
   if(isBusy)return;
   isReloading=true;let v=pendingVer;pendingVer="";APP_VER=v;ls.setItem('rbAppVer',v);
   setTimeout(()=>{
-    alert("🔄 มีอัปเดตเวอร์ชันใหม่ กดปิดเพื่ออัปเดตเวอร์ชันครับ");
     let url=new URL(location.href);url.searchParams.set('v',v);location.replace(url.toString());
   },300);
 }
@@ -1113,17 +1177,17 @@ function warmLoc(){
 }
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)warmLoc();});
 function devLoc(){return(LOC&&Date.now()-LOC.t<1800000)?{la:LOC.la,lo:LOC.lo,ac:LOC.ac,t:LOC.t}:undefined;}
-function delLoc(rid){
+async function delLoc(rid){
   let h=null,pn='';PLOTS.forEach(p=>p.H.forEach(x=>{if(x.rid===rid){h=x;pn=p.name;}}));
   if(!h||!h.loc)return;
-  if(!confirm(`ลบพิกัดของรายการนี้?\n\n📅 ${fmtThaiDate(h.d,false)} • ${h.wn}\n🌳 ${pn} • ±${h.loc.ac||'?'} ม.\n\n(ข้อมูลการขายยังอยู่ครบ)`))return;
+  if(!await cfm(`ลบพิกัดของรายการนี้?\n\n📅 ${fmtThaiDate(h.d,false)} • ${h.wn}\n🌳 ${pn} • ±${h.loc.ac||'?'} ม.\n\n(ข้อมูลการขายยังอยู่ครบ)`))return;
   delete h.loc;markEditRid(rid);
   saveAllData();renderLocList();
 }
-function clearAllLoc(){
+async function clearAllLoc(){
   let hs=[];PLOTS.forEach(p=>p.H.forEach(x=>{if(x.loc)hs.push(x);}));
-  if(!hs.length)return alert("ไม่มีพิกัดให้ล้าง");
-  if(!confirm(`⚠️ ล้างพิกัดทั้งหมด ${hs.length} รายการ?\n(ข้อมูลการขายยังอยู่ครบ ล้างแล้วกู้คืนไม่ได้)`))return;
+  if(!hs.length)return await alertC("ไม่มีพิกัดให้ล้าง");
+  if(!await cfm(`⚠️ ล้างพิกัดทั้งหมด ${hs.length} รายการ?\n(ข้อมูลการขายยังอยู่ครบ ล้างแล้วกู้คืนไม่ได้)`))return;
   let a=JSON.parse(ls.getItem('rbEditRids')||'[]'),st=new Set(a);
   hs.forEach(x=>{delete x.loc;if(!st.has(x.rid)){st.add(x.rid);a.push(x.rid);}});
   ls.setItem('rbEditRids',JSON.stringify(a));
@@ -1232,16 +1296,16 @@ function checkEntry(f){
   if(f.net<0)return`ยอดหักเกินรายได้คนงาน\nรายได้ ${f.inc.toLocaleString()} บ.\nหักสะสม ${f.sav.toLocaleString()} บ.\nหักอื่นๆ ${f.ded.toLocaleString()} บ.\nจ่ายสุทธิจะติดลบ กรุณาตรวจสอบ`;
   return'';
 }
-function save(){
+async function save(){
   if(isViewerMode())return;
   calc(1);
   let chkErr=checkEntry({dt:$('dt').value,wt:+$('wt').value,prc:+$('prc').value,wp:$('wp').value.trim()===''?NaN:+$('wp').value,sp:$('sp').value.trim()===''?NaN:+$('sp').value,sav:S.sav,ded:S.ded,inc:S.inc,net:S.net});
   if(chkErr)return showIosAlert(chkErr);
   let W=getW(),H=getH(),i=+$('wSel').value,pName=getCurPlot().name;
-  if($('dt').value>getThaiToday()&&!confirm(`วันที่ ${fmtThaiDate($('dt').value,false)} อยู่ในอนาคต\nต้องการบันทึกต่อหรือไม่?`))return;
+  if($('dt').value>getThaiToday()&&!await cfm(`วันที่ ${fmtThaiDate($('dt').value,false)} อยู่ในอนาคต\nต้องการบันทึกต่อหรือไม่?`))return;
   if(editIdx<0){
     let dup=H.find(h=>h.wid===W[i].id&&h.d===$('dt').value);
-    if(dup&&!confirm(`มีรายการของ \"${W[i].n}\" วันที่ ${fmtThaiDate(dup.d,false)} อยู่แล้ว (นน. ${(+dup.w).toLocaleString()} กก.)\nต้องการบันทึกเพิ่มอีกรายการหรือไม่?`))return;
+    if(dup&&!await cfm(`มีรายการของ \"${W[i].n}\" วันที่ ${fmtThaiDate(dup.d,false)} อยู่แล้ว (นน. ${(+dup.w).toLocaleString()} กก.)\nต้องการบันทึกเพิ่มอีกรายการหรือไม่?`))return;
   }
   let cleanDeds=DED_ITEMS.filter(x=>(+x.amt||0)>0).map(x=>({type:x.type,label:x.type==='custom'?(x.custom.trim()||'หักอื่นๆ'):x.type,amt:Math.max(0,+x.amt||0)}));
   let dAmt=cleanDeds.reduce((s,x)=>s+x.amt,0);
@@ -1282,11 +1346,11 @@ function recPct(c){
   else sp=c.i?Math.round((c.s/c.i)*1000)/10:null;
   return{wp,sp};
 }
-function editLog(idx,fromTab){
+async function editLog(idx,fromTab){
   if(isViewerMode())return;
   let W=getW(),item=getH()[idx];if(!item)return;
   let wIdx=W.findIndex(w=>w.id===item.wid);
-  if(wIdx<0)return alert("คนงานนี้ถูกลบไปแล้ว กรุณากด 'ดึงคนงานเก่า' ก่อน");
+  if(wIdx<0)return await alertC("คนงานนี้ถูกลบไปแล้ว กรุณากด 'ดึงคนงานเก่า' ก่อน");
   editIdx=idx;editFromTab=fromTab||4;$('wSel').value=wIdx;$('dt').value=item.d;$('prc').value=item.pr;$('wt').value=item.w;
   let pc=recPct(item);$('wp').value=pc.wp;$('sp').value=pc.sp==null?10:pc.sp;
   let autoS=Math.round(item.i*(+$('sp').value||10))/100;
@@ -1327,19 +1391,19 @@ function renderWList(){
     return`<div class="w-card"><div class="w-top"><input id="en${i}" value="${esc(x.n)}" placeholder="ชื่อคนงาน"><button type="button" class="br" style="margin:0;padding:8px" onclick="delW(${i})">🗑️ ลบ</button></div><label style="font-size:15px;margin:2px 0">ยอดสะสมคงเหลือ (บาท)</label><div style="display:flex;gap:6px;align-items:center"><input type="number" step="0.01" id="es${i}" class="yel" value="${savVal}"><button type="button" class="bo" style="width:auto;margin:0;padding:10px 12px;white-space:nowrap" onclick="paySav(${i})">💸 จ่ายสะสม</button></div></div>`;
   }).join('');
 }
-function paySav(i){
+async function paySav(i){
   if(isViewerMode())return;
   syncWInputs();
   let W=getW(),w=W[i];if(!w)return;
   let curS=Math.round((+w.s||0)*100)/100;
   if(curS<=0)return showIosAlert(`${w.n} ไม่มียอดสะสมคงเหลือครับ`);
-  let inp=prompt(`💸 จ่ายเงินสะสมให้ "${w.n}"\nยอดสะสมคงเหลือปัจจุบัน: ${curS.toLocaleString()} บาท\n\nกรอกจำนวนเงินที่ต้องการจ่าย (บาท):`,curS);
+  let inp=await promptC(`💸 จ่ายเงินสะสมให้ "${w.n}"\nยอดสะสมคงเหลือปัจจุบัน: ${curS.toLocaleString()} บาท\n\nกรอกจำนวนเงินที่ต้องการจ่าย (บาท):`,curS,{dec:true});
   if(inp===null)return;
   let payAmt=Math.round((+inp||0)*100)/100;
   if(payAmt<=0)return showIosAlert("กรุณากรอกจำนวนเงินที่มากกว่า 0 ครับ");
   if(payAmt>curS)return showIosAlert(`ยอดจ่ายเกินยอดสะสมคงเหลือ (${curS.toLocaleString()} บาท)`);
   let remS=Math.round((curS-payAmt)*100)/100;
-  if(!confirm(`ยืนยันจ่ายเงินสะสมให้ "${w.n}"\n• จ่ายออก: ${payAmt.toLocaleString()} บาท\n• สะสมคงเหลือใหม่: ${remS.toLocaleString()} บาท`))return;
+  if(!await cfm(`ยืนยันจ่ายเงินสะสมให้ "${w.n}"\n• จ่ายออก: ${payAmt.toLocaleString()} บาท\n• สะสมคงเหลือใหม่: ${remS.toLocaleString()} บาท`))return;
   w.s=remS;markEditRid('w_'+w.id);
   addActLog(`💸 [${getCurPlot().name}] จ่ายเงินสะสมให้ ${w.n}: ${payAmt.toLocaleString()} บาท (คงเหลือ ${remS.toLocaleString()} บาท)`);
   saveAllData();init();renderWList();
@@ -1347,10 +1411,10 @@ function paySav(i){
 }
 function syncWInputs(){getW().forEach((x,i)=>{let a=$('en'+i),b=$('es'+i);if(a)x.n=stripNum(a.value)||a.value;if(b)x.s=+b.value||0;});}
 function addW(){if(isViewerMode())return;syncWInputs();let W=getW(),c=W.length+1,nm=`คนงานใหม่ ${c}`;while(W.some(x=>x.n.toLowerCase()===nm.toLowerCase()))nm=`คนงานใหม่ ${++c}`;W.push({id:Date.now(),n:nm,s:0});renderWList();}
-function delW(i){
+async function delW(i){
   if(isViewerMode())return;
-  let W=getW();if(W.length<=1)return alert("ต้องมีคนงานอย่างน้อย 1 คน");
-  if(confirm(`ยืนยันการลบ "${W[i].n}"?`)){
+  let W=getW();if(W.length<=1)return await alertC("ต้องมีคนงานอย่างน้อย 1 คน");
+  if(await cfm(`ยืนยันการลบ "${W[i].n}"?`)){
     let dw=JSON.parse(ls.getItem('rbDelWids')||'[]');if(!dw.includes(W[i].id))dw.push(W[i].id);ls.setItem('rbDelWids',JSON.stringify(dw));
     addActLog(`🗑️ [${getCurPlot().name}] ลบ "${W[i].n}"`);syncWInputs();W.splice(i,1);renderWList();
   }
@@ -1361,29 +1425,29 @@ function showDeletedW(){
   let list=[...dm.values()];
   $('delWBox').innerHTML=list.length?`<div class="detail-box">`+list.map(d=>`<div class="row" style="border:0"><span><b>${esc(d.n)}</b> (สะสม ${d.s.toLocaleString()} บ.)</span><button type="button" class="bg" style="width:auto;margin:0;padding:6px 12px" onclick="restoreOldW(${d.id})">ดึงกลับ</button></div>`).join('')+`</div>`:`<p style="color:#666;text-align:center;margin:8px 0">ไม่มีคนงานที่ลบไปแล้ว</p>`;
 }
-function restoreOldW(wid){
+async function restoreOldW(wid){
   if(isViewerMode())return;
   syncWInputs();let W=getW(),nm="คนงานเก่า",sav=0;
   getH().forEach(x=>{if(x.wid===wid){nm=x.wn||nm;sav+=x.s;}});
-  let cl=stripNum(nm)||nm;if(W.some(x=>x.n.toLowerCase()===cl.toLowerCase()))return alert(`มีชื่อ "${cl}" อยู่แล้วครับ`);
+  let cl=stripNum(nm)||nm;if(W.some(x=>x.n.toLowerCase()===cl.toLowerCase()))return await alertC(`มีชื่อ "${cl}" อยู่แล้วครับ`);
   W.push({id:wid,n:cl,s:sav});addActLog(`♻️ [${getCurPlot().name}] ดึง "${cl}" กลับมา`);renderWList();showDeletedW();
-  alert(`ดึง "${cl}" กลับมาแล้ว! กด "บันทึกการแก้ไขทั้งหมด" เพื่อยืนยัน`);
+  await alertC(`ดึง "${cl}" กลับมาแล้ว! กด "บันทึกการแก้ไขทั้งหมด" เพื่อยืนยัน`);
 }
-function saveW(){
+async function saveW(){
   if(isViewerMode())return;
   let W=getW(),H=getH(),seen=new Set(),ids=new Set(W.map(x=>x.id)),changes=[];
   for(let i=0;i<W.length;i++){
     let nm=stripNum($('en'+i)?.value||W[i].n),ns=+($('es'+i)?.value||0),os=+W[i].s||0;
-    if(!nm)return alert("กรุณากรอกชื่อให้ครบครับ");
-    if(!isFinite(ns)||ns<0)return alert(`ยอดสะสมของ "${nm}" ต้องเป็นตัวเลขที่ไม่ติดลบครับ`);
-    let low=nm.toLowerCase();if(seen.has(low))return alert(`ชื่อ "${nm}" ซ้ำกันครับ`);
-    if(H.some(h=>!ids.has(h.wid)&&stripNum(h.wn).toLowerCase()===low))return alert(`ชื่อ "${nm}" ซ้ำประวัติเก่า!`);
+    if(!nm)return await alertC("กรุณากรอกชื่อให้ครบครับ");
+    if(!isFinite(ns)||ns<0)return await alertC(`ยอดสะสมของ "${nm}" ต้องเป็นตัวเลขที่ไม่ติดลบครับ`);
+    let low=nm.toLowerCase();if(seen.has(low))return await alertC(`ชื่อ "${nm}" ซ้ำกันครับ`);
+    if(H.some(h=>!ids.has(h.wid)&&stripNum(h.wn).toLowerCase()===low))return await alertC(`ชื่อ "${nm}" ซ้ำประวัติเก่า!`);
     if(W[i].n!==nm){changes.push(`ชื่อ ${W[i].n} -> ${nm}`);markEditRid('w_'+W[i].id);}
     if(os!==ns){changes.push(`ยอดสะสม ${nm}: ${os.toLocaleString()} -> ${ns.toLocaleString()} บาท`);markEditRid('w_'+W[i].id);}
     seen.add(low);
   }
   if(changes.length)addActLog(`💰 [${getCurPlot().name}] แก้ไข: `+changes.join(', '));
-  syncWInputs();saveAllData();init();renderWList();alert("บันทึกการแก้ไขแล้ว!");
+  syncWInputs();saveAllData();init();renderWList();await alertC("บันทึกการแก้ไขแล้ว!");
 }
 function renderYear(){
   let y=$('yrSel').value,tc=0,tw=0,tt=0,ts=0,td=0,tp=0;
@@ -1425,10 +1489,10 @@ function renderPerson(){
   let actHdr=vw?'':'<th>จัดการ</th>';
   $('personSum').innerHTML=`<div class="row" style="margin-top:8px"><span>สะสมคงเหลือ:</span><b style="color:#0d47a1">${savText}</b></div><table><tr><th>เดือน</th><th>ครั้ง</th><th>นน.(กก.)</th><th>รายได้</th><th>หักสะสม</th><th>หักอื่นๆ</th><th>รับสุทธิ</th></tr>`+M.map((m,i)=>`<tr><td style="text-align:center"><b>${m}</b></td><td style="text-align:center">${md[i].cnt||'-'}</td><td>${md[i].w?md[i].w.toLocaleString():'-'}</td><td>${md[i].i?md[i].i.toLocaleString():'-'}</td><td>${md[i].s?md[i].s.toLocaleString():'-'}</td><td>${md[i].d?md[i].d.toLocaleString():'-'}</td><td>${md[i].p?md[i].p.toLocaleString():'-'}</td></tr>`).join('')+`<tr style="background:#fffde7;font-weight:bold"><td>รวม</td><td style="text-align:center">${tc}</td><td>${tw.toLocaleString()}</td><td>${ti.toLocaleString()}</td><td>${ts.toLocaleString()}</td><td>${td.toLocaleString()}</td><td>${tp.toLocaleString()}</td></tr></table><button type="button" id="btnToggleLogs" data-cnt="${logs.length}" class="bb" style="margin-top:14px" onclick="togglePersonLogs()">${showPersonLogs?'🙈 ซ่อน':'👁️ แสดง'}ประวัติ (${logs.length} ครั้ง)</button><div id="pLogBox" class="${showPersonLogs?'':'hide'}" style="margin-top:8px">`+(logs.length?`<table><tr><th>วันที่</th><th>นน.</th><th>ราคา</th><th>สะสม</th><th>หักอื่นๆ</th><th>รับสุทธิ</th>${actHdr}</tr>`+logs.slice().reverse().map(l=>{let actTd=vw?'':`<td style="text-align:center;white-space:nowrap"><button type="button" class="act-sm bo" onclick="editLog(${l.idx},4)">แก้</button> <button type="button" class="act-sm br" onclick="delLog(${l.idx},4)">ลบ</button></td>`;return`<tr><td style="text-align:center">${fmtThaiDate(l.d,true)}</td><td>${l.w.toLocaleString()}</td><td>${l.pr}</td><td>${l.s.toLocaleString()}</td><td>${l.ded?l.ded.toLocaleString():'-'}</td><td><b>${l.p.toLocaleString()}</b></td>${actTd}</tr>`;}).join('')+`</table>`:`<p style="color:#666;text-align:center">ไม่มีประวัติในปีที่เลือก</p>`)+`</div>`;
 }
-function delLog(idx,fromTab,dateStr){
+async function delLog(idx,fromTab,dateStr){
   if(isViewerMode())return;
   let H=getH(),item=H[idx];
-  if(!item||!confirm(`ยืนยันการลบรายการ ${fmtThaiDate(item.d,true)}?`))return;
+  if(!item||!await cfm(`ยืนยันการลบรายการ ${fmtThaiDate(item.d,true)}?`))return;
   let wObj=getW().find(w=>w.id===item.wid);
   if(wObj){wObj.s=Math.max(0,(+wObj.s||0)-item.s);markEditRid('w_'+wObj.id);}
   if(item.rid)markDelRid(item.rid);
@@ -1438,10 +1502,10 @@ function delLog(idx,fromTab,dateStr){
   H.splice(idx,1);saveAllData();calc(0);
   if(fromTab===5){renderDaily();if(dateStr&&H.some(x=>x.d===dateStr))showDayDetail(dateStr);}
   else renderPerson();
-  alert("ลบรายการเรียบร้อยแล้ว");
+  await alertC("ลบรายการเรียบร้อยแล้ว");
 }
-function saveSlipPdf(){
-  if(!$('slipPreview').querySelector('.slip-page'))return alert("กรุณาติ๊กเลือกอย่างน้อย 1 รายการครับ");
+async function saveSlipPdf(){
+  if(!$('slipPreview').querySelector('.slip-page'))return await alertC("กรุณาติ๊กเลือกอย่างน้อย 1 รายการครับ");
   $('printFrame')?.remove();
   let f=document.createElement('iframe');f.id='printFrame';f.style.cssText='position:fixed;right:0;bottom:0;width:0;height:0;border:0;';
   document.body.appendChild(f);
@@ -1560,93 +1624,93 @@ function renderSlipPreview(){
 async function toggleAdminPanel(){
   if(isViewerMode())return;
   if(!$('adminPanel').classList.contains('hide'))return closeAdminPanel();
-  let pwd=prompt("🔐 ใส่รหัสผ่านแอดมิน:");if(pwd===null)return;
+  let pwd=await promptC("🔐 ใส่รหัสผ่านแอดมิน:","",{pw:true,num:true});if(pwd===null)return;
   if(await hashPin(pwd)===ADMIN_HASH){
     $('curPinDisplay').innerText="🔒 เข้ารหัสปลอดภัยแล้ว";$('curAdminPinDisplay').innerText="🔒 เข้ารหัสปลอดภัยแล้ว";
     $('newPinInp').value="";$('newAdminPinInp').value="";
     $('adminPanel').classList.remove('hide');$('btnAdminToggle').classList.add('hide');
     actShow=30;devShow=15;
     requestAnimationFrame(()=>setTimeout(()=>{renderPlotSelector();refreshActLogs();},0));
-  }else alert("❌ รหัสผ่านไม่ถูกต้องครับ");
+  }else await alertC("❌ รหัสผ่านไม่ถูกต้องครับ");
 }
 function closeAdminPanel(){$('adminPanel').classList.add('hide');$('btnAdminToggle').classList.remove('hide');$('bkBox').value="";}
 async function forceUpdateAll(){
-  if(!confirm("⚠️ ยืนยันส่งสัญญาณอัปเดตไปยังทุกเครื่อง?\n(อัปไฟล์ขึ้นโฮสต์แล้ว)"))return;
+  if(!await cfm("⚠️ ยืนยันส่งสัญญาณอัปเดตไปยังทุกเครื่อง?\n(อัปไฟล์ขึ้นโฮสต์แล้ว)"))return;
   let newVer='v_'+Date.now();APP_VER=newVer;ls.setItem('rbAppVer',newVer);
   addActLog(`📢 สั่งอัปเดตทุกเครื่อง (${newVer})`);isReloading=true;await syncCloud(1);
   let url=new URL(location.href);url.searchParams.set('v',newVer);location.replace(url.toString());
 }
 async function changeAppPin(){
-  let np=normPin($('newPinInp').value);if(!/^\d{4,}$/.test(np))return alert("กรอกเลข 4 หลักขึ้นไป");
-  let nh=await hashPin(np);if(nh===APP_HASH||nh===ADMIN_HASH||VIEWERS.some(v=>v.hash===nh))return alert("รหัสซ้ำกับรหัสเดิมหรือรหัสผู้ดูครับ");
-  if(!confirm(`เปลี่ยนรหัสเป็น "${np}"?`))return;
+  let np=normPin($('newPinInp').value);if(!/^\d{4,}$/.test(np))return await alertC("กรอกเลข 4 หลักขึ้นไป");
+  let nh=await hashPin(np);if(nh===APP_HASH||nh===ADMIN_HASH||VIEWERS.some(v=>v.hash===nh))return await alertC("รหัสซ้ำกับรหัสเดิมหรือรหัสผู้ดูครับ");
+  if(!await cfm(`เปลี่ยนรหัสเป็น "${np}"?`))return;
   APP_HASH=nh;ls.setItem('rbAppHash',APP_HASH);ls.setItem('rbAuthHash',APP_HASH);ls.removeItem('rbCustomPin');ls.removeItem('rbAuth');
   $('curPinDisplay').innerText="🔒 เข้ารหัสปลอดภัยแล้ว";$('newPinInp').value="";
-  addActLog(`🔑 เปลี่ยนรหัสผ่านบัญชี`);saveAllData();alert("เปลี่ยนรหัสผ่านแล้ว!");
+  addActLog(`🔑 เปลี่ยนรหัสผ่านบัญชี`);saveAllData();await alertC("เปลี่ยนรหัสผ่านแล้ว!");
 }
 async function changeAdminPin(){
-  let nap=normPin($('newAdminPinInp').value);if(!/^\d{4,}$/.test(nap))return alert("กรอกเลข 4 หลักขึ้นไป");
-  let nah=await hashPin(nap);if(nah===ADMIN_HASH||nah===APP_HASH||VIEWERS.some(v=>v.hash===nah))return alert("รหัสซ้ำกับรหัสเดิมหรือรหัสผู้ดูครับ");
-  if(!confirm(`เปลี่ยนรหัสแอดมิน "${nap}"?`))return;
+  let nap=normPin($('newAdminPinInp').value);if(!/^\d{4,}$/.test(nap))return await alertC("กรอกเลข 4 หลักขึ้นไป");
+  let nah=await hashPin(nap);if(nah===ADMIN_HASH||nah===APP_HASH||VIEWERS.some(v=>v.hash===nah))return await alertC("รหัสซ้ำกับรหัสเดิมหรือรหัสผู้ดูครับ");
+  if(!await cfm(`เปลี่ยนรหัสแอดมิน "${nap}"?`))return;
   ADMIN_HASH=nah;ls.setItem('rbAdmHash',ADMIN_HASH);ls.removeItem('rbAdminPin');
   $('curAdminPinDisplay').innerText="🔒 เข้ารหัสปลอดภัยแล้ว";$('newAdminPinInp').value="";
-  addActLog(`🛡️ เปลี่ยนรหัสแอดมิน`);saveAllData();alert("เปลี่ยนรหัสแอดมินแล้ว!");
+  addActLog(`🛡️ เปลี่ยนรหัสแอดมิน`);saveAllData();await alertC("เปลี่ยนรหัสแอดมินแล้ว!");
 }
-function renameCurPlot(){
-  let nm=String($('renamePlotInp').value||"").trim();if(!nm)return alert("กรุณากรอกชื่อแปลงครับ");
-  if(PLOTS.some(p=>p.id!==curPlotId&&p.name.toLowerCase()===nm.toLowerCase()))return alert(`ชื่อแปลง "${nm}" ซ้ำครับ`);
+async function renameCurPlot(){
+  let nm=String($('renamePlotInp').value||"").trim();if(!nm)return await alertC("กรุณากรอกชื่อแปลงครับ");
+  if(PLOTS.some(p=>p.id!==curPlotId&&p.name.toLowerCase()===nm.toLowerCase()))return await alertC(`ชื่อแปลง "${nm}" ซ้ำครับ`);
   let oldNm=getCurPlot().name;getCurPlot().name=nm;markEditPid(curPlotId);
-  addActLog(`🌳 เปลี่ยนชื่อแปลง "${oldNm}" ➔ "${nm}"`);saveAllData();renderPlotSelector();alert(`เปลี่ยนชื่อเป็น "${nm}" เรียบร้อยครับ`);
+  addActLog(`🌳 เปลี่ยนชื่อแปลง "${oldNm}" ➔ "${nm}"`);saveAllData();renderPlotSelector();await alertC(`เปลี่ยนชื่อเป็น "${nm}" เรียบร้อยครับ`);
 }
-function addNewPlot(){
+async function addNewPlot(){
   let n=PLOTS.length+1,def=`แปลงที่ ${n}`;while(PLOTS.some(p=>p.name.toLowerCase()===def.toLowerCase()))def=`แปลงที่ ${++n}`;
-  let nm=prompt("กรอกชื่อแปลงใหม่:",def);if(nm===null)return;nm=String(nm).trim()||def;
-  if(PLOTS.some(p=>p.name.toLowerCase()===nm.toLowerCase()))return alert(`ชื่อแปลง "${nm}" ซ้ำครับ`);
+  let nm=await promptC("กรอกชื่อแปลงใหม่:",def);if(nm===null)return;nm=String(nm).trim()||def;
+  if(PLOTS.some(p=>p.name.toLowerCase()===nm.toLowerCase()))return await alertC(`ชื่อแปลง "${nm}" ซ้ำครับ`);
   let np={id:'plot_'+Date.now(),name:nm,hidden:false,W:[{id:Date.now()+1,n:"คนงาน 1",s:0}],H:[]};
   let newPids=JSON.parse(ls.getItem('rbNewPids')||'[]');newPids.push(np.id);ls.setItem('rbNewPids',JSON.stringify(newPids));
-  PLOTS.push(np);curPlotId=np.id;addActLog(`➕ เพิ่มแปลงใหม่ "${nm}"`);saveAllData();switchPlot(curPlotId);alert(`เพิ่ม "${nm}" แล้ว`);
+  PLOTS.push(np);curPlotId=np.id;addActLog(`➕ เพิ่มแปลงใหม่ "${nm}"`);saveAllData();switchPlot(curPlotId);await alertC(`เพิ่ม "${nm}" แล้ว`);
 }
-function hideCurPlot(){
-  let act=getActivePlots();if(act.length<=1)return alert("ต้องเหลือแปลงที่ใช้งานอย่างน้อย 1 แปลงครับ");
-  let curP=getCurPlot();if(!confirm(`👁️‍🗨️ ซ่อนแปลง "${curP.name}" ชั่วคราว?\n(ข้อมูลยังอยู่ครบ กู้คืนได้)`))return;
+async function hideCurPlot(){
+  let act=getActivePlots();if(act.length<=1)return await alertC("ต้องเหลือแปลงที่ใช้งานอย่างน้อย 1 แปลงครับ");
+  let curP=getCurPlot();if(!await cfm(`👁️‍🗨️ ซ่อนแปลง "${curP.name}" ชั่วคราว?\n(ข้อมูลยังอยู่ครบ กู้คืนได้)`))return;
   curP.hidden=true;markEditPid(curP.id);addActLog(`👁️‍🗨️ ซ่อนแปลง "${curP.name}"`);
-  curPlotId=getActivePlots()[0].id;saveAllData();switchPlot(curPlotId);alert(`ซ่อน "${curP.name}" เรียบร้อย`);
+  curPlotId=getActivePlots()[0].id;saveAllData();switchPlot(curPlotId);await alertC(`ซ่อน "${curP.name}" เรียบร้อย`);
 }
-function unhidePlot(pid){
+async function unhidePlot(pid){
   let p=PLOTS.find(x=>x.id===pid);if(!p)return;
-  p.hidden=false;markEditPid(p.id);addActLog(`👁️ แสดงแปลง "${p.name}"`);saveAllData();renderPlotSelector();alert(`แสดงแปลง "${p.name}" แล้ว`);
+  p.hidden=false;markEditPid(p.id);addActLog(`👁️ แสดงแปลง "${p.name}"`);saveAllData();renderPlotSelector();await alertC(`แสดงแปลง "${p.name}" แล้ว`);
 }
 async function deleteCurPlot(){
-  if(PLOTS.length<=1)return alert("ต้องมีอย่างน้อย 1 แปลงครับ");
-  let curP=getCurPlot();if(!confirm(`⚠️ ยืนยันลบแปลง "${curP.name}"?`)||!confirm(`ยืนยันสุดท้าย: ลบถาวร?`))return;
+  if(PLOTS.length<=1)return await alertC("ต้องมีอย่างน้อย 1 แปลงครับ");
+  let curP=getCurPlot();if(!await cfm(`⚠️ ยืนยันลบแปลง "${curP.name}"?`)||!await cfm(`ยืนยันสุดท้าย: ลบถาวร?`))return;
   addActLog(`🗑️ ลบแปลง "${curP.name}"`);PLOTS=PLOTS.filter(p=>p.id!==curPlotId);curPlotId=getActivePlots()[0].id;
   let delPids=JSON.parse(ls.getItem('rbDelPids')||'[]');if(!delPids.includes(curP.id))delPids.push(curP.id);
   ls.setItem('rbDelPids',JSON.stringify(delPids));ls.setItem('rbPlotsV1',JSON.stringify(PLOTS));ls.setItem('rbCurPlotId',curPlotId);
-  ls.setItem('rbDirty','1');await syncCloud(1);switchPlot(curPlotId);alert("ลบแปลงเรียบร้อยแล้ว");
+  ls.setItem('rbDirty','1');await syncCloud(1);switchPlot(curPlotId);await alertC("ลบแปลงเรียบร้อยแล้ว");
 }
 async function clearPlotWorkers(){
   let c=getCurPlot();
-  if(!confirm(`⚠️ ยืนยันล้างรายชื่อคนงานทั้งหมดใน "${c.name}"?`))return;
+  if(!await cfm(`⚠️ ยืนยันล้างรายชื่อคนงานทั้งหมดใน "${c.name}"?`))return;
   c.W=[{id:Date.now(),n:"คนงาน 1",s:0}];
   addActLog(`🧹 [${c.name}] ล้างรายชื่อคนงาน`);
   ls.setItem('rbPlotsV1',JSON.stringify(PLOTS));ls.removeItem('rbDirty');
-  await pushDirectToCloud();init();renderWList();alert("ล้างชื่อคนงานเรียบร้อยแล้ว");
+  await pushDirectToCloud();init();renderWList();await alertC("ล้างชื่อคนงานเรียบร้อยแล้ว");
 }
 async function clearPlotHistory(){
   let c=getCurPlot();
-  if(!confirm(`⚠️ ยืนยันล้างประวัติการขายทั้งหมดใน "${c.name}"?\n(ยอดสะสมของคนงานจะยังอยู่ครบ)`))return;
+  if(!await cfm(`⚠️ ยืนยันล้างประวัติการขายทั้งหมดใน "${c.name}"?\n(ยอดสะสมของคนงานจะยังอยู่ครบ)`))return;
   c.H=[];
   addActLog(`🧹 [${c.name}] ล้างประวัติการขาย`);
   ls.setItem('rbPlotsV1',JSON.stringify(PLOTS));ls.removeItem('rbDirty');
-  await pushDirectToCloud();init();alert("ล้างประวัติขายเรียบร้อยแล้ว");
+  await pushDirectToCloud();init();await alertC("ล้างประวัติขายเรียบร้อยแล้ว");
 }
 async function factoryResetPlot(){
   let c=getCurPlot();
-  if(!confirm(`🚨 ยืนยัน Factory Reset แปลง "${c.name}"?\n(รายชื่อคนงาน ยอดสะสม และประวัติขายของแปลงนี้จะถูกลบทั้งหมด)`)||!confirm(`ยืนยันครั้งสุดท้าย: ลบข้อมูลทั้งหมดของ "${c.name}"?`))return;
+  if(!await cfm(`🚨 ยืนยัน Factory Reset แปลง "${c.name}"?\n(รายชื่อคนงาน ยอดสะสม และประวัติขายของแปลงนี้จะถูกลบทั้งหมด)`)||!await cfm(`ยืนยันครั้งสุดท้าย: ลบข้อมูลทั้งหมดของ "${c.name}"?`))return;
   c.W=[{id:Date.now(),n:"คนงาน 1",s:0}];c.H=[];
   addActLog(`🚨 [${c.name}] Factory Reset แปลง`);
   ls.setItem('rbPlotsV1',JSON.stringify(PLOTS));ls.removeItem('rbDirty');
-  await pushDirectToCloud();init();renderWList();alert("รีเซ็ตแปลงเรียบร้อยแล้ว");
+  await pushDirectToCloud();init();renderWList();await alertC("รีเซ็ตแปลงเรียบร้อยแล้ว");
 }
 async function pushDirectToCloud(){
   lastSaveTime=Date.now();let curP=getCurPlot();
@@ -1662,20 +1726,20 @@ async function pushDirectToCloud(){
     }
   }catch(e){ls.setItem('rbDirty','1');}
 }
-function doBackup(){
+async function doBackup(){
   let c=getCurPlot();
   let s=JSON.stringify({siteTag:'WEB_1',siteName:'บัญชีขายขี้ยาง (เว็บ 1)',appVer:APP_VER,appHash:APP_HASH,adminHash:ADMIN_HASH,viewers:VIEWERS,actLogs:ACT_LOGS,devices:DEVICES,plots:PLOTS,W:c.W,H:c.H});
   $('bkBox').value=s;navigator.clipboard.writeText(s);
-  alert("✅ คัดลอกข้อมูลสำรองของ [เว็บ 1] เรียบร้อยแล้ว!");
+  await alertC("✅ คัดลอกข้อมูลสำรองของ [เว็บ 1] เรียบร้อยแล้ว!");
 }
 async function doRestore(){
   try{
     let d=JSON.parse($('bkBox').value);
     if(d.siteTag&&d.siteTag!=='WEB_1'){
       let fromName=d.siteName||d.siteTag;
-      return alert(`⛔ กู้คืนไม่ได้!\nรหัสสำรองนี้เป็นของ "${fromName}"\nกรุณาใช้รหัสสำรองของ [เว็บ 1] เท่านั้นครับ`);
+      return await alertC(`⛔ กู้คืนไม่ได้!\nรหัสสำรองนี้เป็นของ "${fromName}"\nกรุณาใช้รหัสสำรองของ [เว็บ 1] เท่านั้นครับ`);
     }
-    if(!confirm("⚠️ ยืนยันเขียนทับข้อมูลทั้งหมดของ [เว็บ 1] ด้วยข้อมูลสำรองนี้?"))return;
+    if(!await cfm("⚠️ ยืนยันเขียนทับข้อมูลทั้งหมดของ [เว็บ 1] ด้วยข้อมูลสำรองนี้?"))return;
     if(d.appVer){APP_VER=d.appVer;ls.setItem('rbAppVer',APP_VER);}
     if(d.appHash||d.appPin){APP_HASH=d.appHash?String(d.appHash).toLowerCase():await hashPin(d.appPin);ls.setItem('rbAppHash',APP_HASH);ls.setItem('rbAuthHash',APP_HASH);ls.removeItem('rbCustomPin');ls.removeItem('rbAuth');}
     if(d.adminHash||d.adminPin){ADMIN_HASH=d.adminHash?String(d.adminHash).toLowerCase():await hashPin(d.adminPin);ls.setItem('rbAdmHash',ADMIN_HASH);ls.removeItem('rbAdminPin');}
@@ -1689,15 +1753,15 @@ async function doRestore(){
     ls.setItem('rbPlotsV1',JSON.stringify(PLOTS));ls.setItem('rbCurPlotId',curPlotId);addActLog(`📥 กู้คืนข้อมูลทั้งระบบ (เว็บ 1)`);
     let curP=getCurPlot();
     await fetch(FB_URL,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({appVer:APP_VER,appHash:APP_HASH,adminHash:ADMIN_HASH,viewers:VIEWERS,actLogs:ACT_LOGS,devices:DEVICES,plots:PLOTS,W:curP.W,H:curP.H})});
-    init();renderWList();fillPersonDropdown();closeAdminPanel();alert("✅ กู้คืนข้อมูล [เว็บ 1] สำเร็จ!");tab(1);
-  }catch(e){alert("❌ รหัสข้อมูลสำรองไม่ถูกต้อง");}
+    init();renderWList();fillPersonDropdown();closeAdminPanel();await alertC("✅ กู้คืนข้อมูล [เว็บ 1] สำเร็จ!");tab(1);
+  }catch(e){await alertC("❌ รหัสข้อมูลสำรองไม่ถูกต้อง");}
 }
 
-if(isSessionValid()){
-  ensureDeviceName();$('loginBox').classList.add('hide');$('appMain').classList.remove('hide');
+if(isSessionValid()){(async()=>{
+  await ensureDeviceName();$('loginBox').classList.add('hide');$('appMain').classList.remove('hide');
   applyRoleUI();init();syncCloud(0);pingDeviceOnline();warmLoc();
   if(isViewerMode())tab(5);
-}else{updatePinLockUI();}
+})();}else{updatePinLockUI();}
 </script>
 </body>
 </html>
