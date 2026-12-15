@@ -508,14 +508,14 @@ function renderDeviceList(){
     return;
   }
   let now=Date.now();
-  $('devListBox').innerHTML=keys.map(k=>{
+  $('devListBox').innerHTML=keys.slice(0,devShow).map(k=>{
     let d=DEVICES[k];
     let isMe=k===DEV_ID;
     let lastTxt=formatLastSeen(d.last,now);
     let roleTag=d.role==='viewer'?`<span style="color:#1565c0;font-weight:bold"> [ผู้ดู]</span>`:'';
     let delBtn=isMe?'':`<button type="button" class="br" style="width:auto;margin:0;padding:6px 8px;font-size:13px" onclick="adminDelDev(${jsArg(k)})">🗑️</button>`;
     return`<div style="border:1px solid #cfd8dc;padding:8px;border-radius:6px;margin-bottom:6px;background:#fafafa"><div style="font-size:12px;color:#37474f;margin-bottom:4px"><b>${esc(d.type)}</b>${roleTag}<span style="color:#2e7d32;font-weight:bold">${isMe?' (เครื่องนี้)':''}</span><div id="dvtime_${esc(k)}" style="font-size:11px;color:#78909c">ใช้งานล่าสุด: ${lastTxt}</div></div><div style="display:flex;gap:4px"><input type="text" id="dvinp_${esc(k)}" value="${esc(d.name||'')}" style="font-size:15px;padding:6px 8px"><button type="button" class="bg" style="width:auto;margin:0;padding:6px 10px;font-size:13px;white-space:nowrap" onclick="adminRenameDev(${jsArg(k)})">💾 บันทึก</button>${delBtn}</div></div>`;
-  }).join('');
+  }).join('')+(keys.length>devShow?`<button type="button" class="bk" style="font-size:13px" onclick="devShow+=15;renderDeviceList()">ดูเพิ่ม (อีก ${keys.length-devShow})</button>`:'');
 }
 function adminRenameDev(k){
   let el=$('dvinp_'+k);
@@ -605,9 +605,10 @@ function addActLog(msg){
   ls.setItem('rbActLogs',JSON.stringify(ACT_LOGS));
   renderActLogs();
 }
+var actShow=30,devShow=15;
 function renderActLogs(){
   if(!$('actLogBox'))return;
-  $('actLogBox').innerHTML=ACT_LOGS.length?ACT_LOGS.map(x=>`<div class="log-item"><span class="log-time">🕒 ${esc(x.t)}${x.dev?` • <b>${esc(x.dev)}</b>`:''}</span><span>${esc(x.m)}</span></div>`).join(''):`<p style="color:#78909c;text-align:center;margin:10px 0">ยังไม่มีประวัติการแก้ไข</p>`;
+  $('actLogBox').innerHTML=ACT_LOGS.length?ACT_LOGS.slice(0,actShow).map(x=>`<div class="log-item"><span class="log-time">🕒 ${esc(x.t)}${x.dev?` • <b>${esc(x.dev)}</b>`:''}</span><span>${esc(x.m)}</span></div>`).join('')+(ACT_LOGS.length>actShow?`<button type="button" class="bk" style="font-size:13px" onclick="actShow+=30;renderActLogs()">ดูเพิ่ม (อีก ${ACT_LOGS.length-actShow})</button>`:''):`<p style="color:#78909c;text-align:center;margin:10px 0">ยังไม่มีประวัติการแก้ไข</p>`;
 }
 function clearActLogs(){
   if(!confirm("⚠️ ยืนยันการล้างประวัติ?"))return;
@@ -1088,12 +1089,21 @@ function markEditRid(id){let a=JSON.parse(ls.getItem('rbEditRids')||'[]');if(!a.
 function markDelRid(id){let a=JSON.parse(ls.getItem('rbDelRids')||'[]');if(!a.includes(id)){a.push(id);ls.setItem('rbDelRids',JSON.stringify(a));}}
 function saveAllData(){if(isViewerMode())return;lastSaveTime=Date.now();ls.setItem('rbPlotsV1',JSON.stringify(PLOTS));ls.setItem('rbCurPlotId',curPlotId);ls.setItem('rbDirty','1');syncCloud(1);}
 /* ===== พิกัดตอนจดบันทึก (เก็บเงียบๆ ไม่รอ ไม่ทำให้แอปช้า) ===== */
+var lastTabPull=0;
 let LOC=null,locShow=30;
 function warmLoc(){
   if(isViewerMode()||!navigator.geolocation)return;
   try{navigator.geolocation.getCurrentPosition(p=>{LOC={la:+p.coords.latitude.toFixed(5),lo:+p.coords.longitude.toFixed(5),ac:Math.round(p.coords.accuracy||0),t:Date.now()};},()=>{},{enableHighAccuracy:false,maximumAge:120000,timeout:8000});}catch(e){}
 }
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)warmLoc();});
+const LOC_MAX=1000;
+function pruneLoc(){
+  let all=[];
+  PLOTS.forEach(p=>p.H.forEach(h=>{if(h.loc)all.push(h);}));
+  if(all.length<=LOC_MAX)return;
+  all.sort((a,b)=>(b.loc.t||0)-(a.loc.t||0));
+  all.slice(LOC_MAX).forEach(h=>{delete h.loc;markEditRid(h.rid);});
+}
 function renderLocList(reset){
   let box=$('locListBox');if(!box)return;
   if(reset)locShow=30;
@@ -1101,7 +1111,7 @@ function renderLocList(reset){
   PLOTS.forEach(p=>p.H.forEach(h=>{if(h.loc)all.push({pn:p.name,h});}));
   all.sort((a,b)=>(b.h.d||'').localeCompare(a.h.d||'')||String(b.h.rid).localeCompare(String(a.h.rid)));
   if(!all.length){box.innerHTML='<p style="color:#78909c;text-align:center;margin:10px 0">ยังไม่มีรายการที่มีพิกัด</p>';return;}
-  box.innerHTML=all.slice(0,locShow).map(({pn,h})=>`<div class="row" style="font-size:13px"><span>${fmtThaiDate(h.d,true)} • <b>${esc(h.wn)}</b><br><small style="color:#607d8b">${esc(pn)} • ±${h.loc.ac||'?'} ม.</small></span><a href="https://www.google.com/maps?q=${h.loc.la},${h.loc.lo}" target="_blank" rel="noopener noreferrer" style="white-space:nowrap;color:#1565c0;font-weight:bold">🗺️ แผนที่</a></div>`).join('')+(all.length>locShow?`<button type="button" class="bk" style="font-size:13px" onclick="locShow+=30;renderLocList()">ดูเพิ่ม (อีก ${all.length-locShow})</button>`:'')+`<div style="font-size:12px;color:#546e7a;margin-top:6px">มีพิกัดทั้งหมด ${all.length} รายการ</div>`;
+  box.innerHTML=all.slice(0,locShow).map(({pn,h})=>`<div class="row" style="font-size:13px"><span>${fmtThaiDate(h.d,true)} • <b>${esc(h.wn)}</b><br><small style="color:#607d8b">${esc(pn)} • ±${h.loc.ac||'?'} ม.</small></span><a href="https://www.google.com/maps?q=${h.loc.la},${h.loc.lo}" target="_blank" rel="noopener noreferrer" style="white-space:nowrap;color:#1565c0;font-weight:bold">🗺️ แผนที่</a></div>`).join('')+(all.length>locShow?`<button type="button" class="bk" style="font-size:13px" onclick="locShow+=30;renderLocList()">ดูเพิ่ม (อีก ${all.length-locShow})</button>`:'')+`<div style="font-size:12px;color:#546e7a;margin-top:6px">มีพิกัด ${all.length} รายการ (เก็บล่าสุดสูงสุด ${LOC_MAX.toLocaleString()})</div>`;
 }
 const fmt2=n=>Number(n||0).toLocaleString('th-TH',{minimumFractionDigits:2,maximumFractionDigits:2});
 function fmtThaiDate(str,short){let[y,m,d]=str.split('-');if(!d)return str;let be=Number(y)+543;return`${Number(d)} ${short?M[m-1]:MF[m-1]} ${short?String(be).slice(-2):be}`;}
@@ -1226,7 +1236,7 @@ function save(){
     showIosAlert(`บันทึกการแก้ไขของ ${rec.wn} แล้ว!`,()=>{cancelEdit();tab(rt);if(rt===5)showDayDetail(rd);});
     return;
   }
-  W[i].s=S.newS;H.push(rec);
+  W[i].s=S.newS;H.push(rec);pruneLoc();
   let logExtra=noteTxt?`, ${noteTxt}`:"";
   addActLog(`📝 [${pName}] จดขายยาง ${fmtThaiDate(rec.d,true)} ของ ${rec.wn} (นน. ${rec.w.toLocaleString()} กก., ราคา ${rec.pr} บ., สะสม ${rec.s.toLocaleString()} บ.${logExtra}, สุทธิ ${rec.p.toLocaleString()} บาท)`);
   saveAllData();
@@ -1266,7 +1276,7 @@ function cancelEdit(){
 }
 function tab(n){
   if(isViewerMode()&&n===1)n=5;
-  curTab=n;if(!isViewerMode()&&ls.getItem('rbDirty')!=='1')syncCloud(0);
+  curTab=n;if(!isViewerMode()&&ls.getItem('rbDirty')!=='1'&&Date.now()-lastTabPull>60000){lastTabPull=Date.now();syncCloud(0);}
   [$('p1'),$('p2'),$('p3'),$('p4'),$('p5'),$('p6')].forEach((e,i)=>e.classList.toggle('hide',i+1!=n));
   [$('m1'),$('m2'),$('m3'),$('m4'),$('m5'),$('m6')].forEach((e,i)=>e.classList.toggle('act',i+1==n));
   if(n==2){$('delWBox').innerHTML="";renderWList();renderPlotSelector();if(!$('adminPanel').classList.contains('hide'))refreshActLogs();else renderActLogs();}
@@ -1519,10 +1529,11 @@ async function toggleAdminPanel(){
   if(!$('adminPanel').classList.contains('hide'))return closeAdminPanel();
   let pwd=prompt("🔐 ใส่รหัสผ่านแอดมิน:");if(pwd===null)return;
   if(await hashPin(pwd)===ADMIN_HASH){
-    renderPlotSelector();refreshActLogs();renderDeviceList();renderViewerList();
     $('curPinDisplay').innerText="🔒 เข้ารหัสปลอดภัยแล้ว";$('curAdminPinDisplay').innerText="🔒 เข้ารหัสปลอดภัยแล้ว";
     $('newPinInp').value="";$('newAdminPinInp').value="";
     $('adminPanel').classList.remove('hide');$('btnAdminToggle').classList.add('hide');
+    actShow=30;devShow=15;
+    requestAnimationFrame(()=>setTimeout(()=>{renderPlotSelector();refreshActLogs();},0));
   }else alert("❌ รหัสผ่านไม่ถูกต้องครับ");
 }
 function closeAdminPanel(){$('adminPanel').classList.add('hide');$('btnAdminToggle').classList.remove('hide');$('bkBox').value="";}
