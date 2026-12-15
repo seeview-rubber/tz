@@ -616,7 +616,8 @@ function renderActLogs(){
 }
 function delActLog(key){
   let i=ACT_LOGS.findIndex(x=>x.t+x.m===key);if(i<0)return;
-  if(!confirm("ลบประวัติรายการนี้?"))return;
+  let it=ACT_LOGS[i];
+  if(!confirm(`ลบประวัติรายการนี้?\n\n🕒 ${it.t}${it.dev?' • '+it.dev:''}\n${it.m}`))return;
   let dl=JSON.parse(ls.getItem('rbDelLogs')||'[]');if(!dl.includes(key))dl.push(key);
   ls.setItem('rbDelLogs',JSON.stringify(dl));
   ACT_LOGS=ACT_LOGS.filter(x=>x.t+x.m!==key);
@@ -1113,9 +1114,9 @@ function warmLoc(){
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)warmLoc();});
 function devLoc(){return(LOC&&Date.now()-LOC.t<1800000)?{la:LOC.la,lo:LOC.lo,ac:LOC.ac,t:LOC.t}:undefined;}
 function delLoc(rid){
-  let h=null;PLOTS.forEach(p=>p.H.forEach(x=>{if(x.rid===rid)h=x;}));
+  let h=null,pn='';PLOTS.forEach(p=>p.H.forEach(x=>{if(x.rid===rid){h=x;pn=p.name;}}));
   if(!h||!h.loc)return;
-  if(!confirm("ลบพิกัดของรายการนี้?\n(ข้อมูลการขายยังอยู่ครบ)"))return;
+  if(!confirm(`ลบพิกัดของรายการนี้?\n\n📅 ${fmtThaiDate(h.d,false)} • ${h.wn}\n🌳 ${pn} • ±${h.loc.ac||'?'} ม.\n\n(ข้อมูลการขายยังอยู่ครบ)`))return;
   delete h.loc;markEditRid(rid);
   saveAllData();renderLocList();
 }
