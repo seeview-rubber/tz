@@ -216,6 +216,7 @@ th{background:#e8f5e9;text-align:center}
 <button type="button" class="bb" style="width:auto;margin:0;padding:4px 10px;font-size:13px" onclick="renderLocList(true)">🔄 รีเฟรช</button>
 </div>
 <div id="locListBox" class="log-list"></div>
+<button type="button" class="bk" style="font-size:13px" onclick="clearAllLoc()">🗑️ ล้างพิกัดทั้งหมด</button>
 </div>
 <div class="admin-sec">
 <h3>🚀 อัปเดตทุกเครื่อง</h3>
@@ -1111,6 +1112,22 @@ function warmLoc(){
 }
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)warmLoc();});
 function devLoc(){return(LOC&&Date.now()-LOC.t<1800000)?{la:LOC.la,lo:LOC.lo,ac:LOC.ac,t:LOC.t}:undefined;}
+function delLoc(rid){
+  let h=null;PLOTS.forEach(p=>p.H.forEach(x=>{if(x.rid===rid)h=x;}));
+  if(!h||!h.loc)return;
+  if(!confirm("ลบพิกัดของรายการนี้?\n(ข้อมูลการขายยังอยู่ครบ)"))return;
+  delete h.loc;markEditRid(rid);
+  saveAllData();renderLocList();
+}
+function clearAllLoc(){
+  let hs=[];PLOTS.forEach(p=>p.H.forEach(x=>{if(x.loc)hs.push(x);}));
+  if(!hs.length)return alert("ไม่มีพิกัดให้ล้าง");
+  if(!confirm(`⚠️ ล้างพิกัดทั้งหมด ${hs.length} รายการ?\n(ข้อมูลการขายยังอยู่ครบ ล้างแล้วกู้คืนไม่ได้)`))return;
+  let a=JSON.parse(ls.getItem('rbEditRids')||'[]'),st=new Set(a);
+  hs.forEach(x=>{delete x.loc;if(!st.has(x.rid)){st.add(x.rid);a.push(x.rid);}});
+  ls.setItem('rbEditRids',JSON.stringify(a));
+  saveAllData();renderLocList(true);
+}
 const LOC_MAX=1000;
 function pruneLoc(){
   let all=[];
@@ -1126,7 +1143,7 @@ function renderLocList(reset){
   PLOTS.forEach(p=>p.H.forEach(h=>{if(h.loc)all.push({pn:p.name,h});}));
   all.sort((a,b)=>(b.h.d||'').localeCompare(a.h.d||'')||String(b.h.rid).localeCompare(String(a.h.rid)));
   if(!all.length){box.innerHTML='<p style="color:#78909c;text-align:center;margin:10px 0">ยังไม่มีรายการที่มีพิกัด</p>';return;}
-  box.innerHTML=all.slice(0,locShow).map(({pn,h})=>`<div class="row" style="font-size:13px"><span>${fmtThaiDate(h.d,true)} • <b>${esc(h.wn)}</b><br><small style="color:#607d8b">${esc(pn)} • ±${h.loc.ac||'?'} ม.</small></span><a href="https://www.google.com/maps?q=${h.loc.la},${h.loc.lo}" target="_blank" rel="noopener noreferrer" style="white-space:nowrap;color:#1565c0;font-weight:bold">🗺️ แผนที่</a></div>`).join('')+(all.length>locShow?`<button type="button" class="bk" style="font-size:13px" onclick="locShow+=20;renderLocList()">ดูเพิ่ม (อีก ${all.length-locShow})</button>`:'')+`<div style="font-size:12px;color:#546e7a;margin-top:6px">มีพิกัด ${all.length} รายการ (เก็บล่าสุดสูงสุด ${LOC_MAX.toLocaleString()})</div>`;
+  box.innerHTML=all.slice(0,locShow).map(({pn,h})=>`<div class="row" style="font-size:13px"><span>${fmtThaiDate(h.d,true)} • <b>${esc(h.wn)}</b><br><small style="color:#607d8b">${esc(pn)} • ±${h.loc.ac||'?'} ม.</small></span><span style="display:flex;gap:6px;align-items:center;white-space:nowrap"><a href="https://www.google.com/maps?q=${h.loc.la},${h.loc.lo}" target="_blank" rel="noopener noreferrer" style="white-space:nowrap;color:#1565c0;font-weight:bold">🗺️ แผนที่</a><button type="button" class="br" style="width:auto;margin:0;padding:3px 7px;font-size:12px" onclick="delLoc(${jsArg(h.rid)})">🗑️</button></span></div>`).join('')+(all.length>locShow?`<button type="button" class="bk" style="font-size:13px" onclick="locShow+=20;renderLocList()">ดูเพิ่ม (อีก ${all.length-locShow})</button>`:'')+`<div style="font-size:12px;color:#546e7a;margin-top:6px">มีพิกัด ${all.length} รายการ (เก็บล่าสุดสูงสุด ${LOC_MAX.toLocaleString()})</div>`;
 }
 const fmt2=n=>Number(n||0).toLocaleString('th-TH',{minimumFractionDigits:2,maximumFractionDigits:2});
 function fmtThaiDate(str,short){let[y,m,d]=str.split('-');if(!d)return str;let be=Number(y)+543;return`${Number(d)} ${short?M[m-1]:MF[m-1]} ${short?String(be).slice(-2):be}`;}
