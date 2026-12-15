@@ -127,7 +127,21 @@ th{background:#e8f5e9;text-align:center}
 .cfm-btns{display:flex;border-top:1px solid #e0e0e0;flex:none}
 .cfm-btns button{flex:1;margin:0;border:0;border-radius:0;background:#fff;padding:14px 8px;font-size:17px;font-weight:bold;cursor:pointer}
 .cfm-no{color:#546e7a;border-right:1px solid #e0e0e0!important}
-.cfm-ok{color:#c62828}
+.cfm-ok{color:#1565c0}
+.cfm-ok.danger{color:#c62828}
+.cfm-ok.single{color:#1565c0}
+@media (prefers-color-scheme:dark){
+  .cfm-overlay{background:rgba(0,0,0,.65)}
+  .cfm-box{background:#2c2c2e;box-shadow:0 8px 24px rgba(0,0,0,.6)}
+  .cfm-msg{color:#f2f2f7}
+  .cfm-btns{border-top-color:#48484a}
+  .cfm-btns button{background:#2c2c2e}
+  .cfm-no{color:#aeaeb2;border-right-color:#48484a!important}
+  .cfm-ok{color:#64b5f6}
+  .cfm-ok.danger{color:#ff6b6b}
+  .cfm-ok.single{color:#64b5f6}
+  .cfm-box input{background:#1c1c1e!important;color:#f2f2f7!important;border:1px solid #636366!important;color-scheme:dark}
+}
 </style>
 </head>
 <body>
@@ -146,7 +160,7 @@ th{background:#e8f5e9;text-align:center}
     <div style="padding:0 18px 18px"><input id="pmtInp" type="text" autocomplete="off" style="text-align:center" onkeydown="if(event.key==='Enter')pmtDone(true)"></div>
     <div class="cfm-btns">
       <button type="button" class="cfm-no" onclick="pmtDone(false)">ยกเลิก</button>
-      <button type="button" class="cfm-ok" style="color:#1565c0" onclick="pmtDone(true)">ตกลง</button>
+      <button type="button" class="cfm-ok single" onclick="pmtDone(true)">ตกลง</button>
     </div>
   </div>
 </div>
@@ -354,7 +368,8 @@ const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;'
 const jsArg=s=>esc(JSON.stringify(String(s==null?'':s)));
 let iosAlertCb=null;
 let cfmRes=null;
-function cfm(msg,okText,single){
+function cfmD(msg,okText){return cfm(msg,okText,false,true);}
+function cfm(msg,okText,single,danger){
   return new Promise(res=>{
     try{if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();}catch(e){}
     if(cfmRes)cfmRes(false);
@@ -362,7 +377,8 @@ function cfm(msg,okText,single){
     $('cfmMsg').innerText=msg;
     $('cfmOk').innerText=okText||'ตกลง';
     $('cfmNo').style.display=single?'none':'';
-    $('cfmOk').style.color=single?'#1565c0':'';
+    $('cfmOk').classList.toggle('single',!!single);
+    $('cfmOk').classList.toggle('danger',!!danger);
     $('cfmOverlay').style.display='flex';
   });
 }
@@ -601,7 +617,7 @@ async function adminRenameDev(k){
 async function adminDelDev(k){
   if(k===DEV_ID)return;
   let nm=DEVICES[k]?.name||"อุปกรณ์";
-  if(!await cfm(`🗑️ ยืนยันลบอุปกรณ์ "${nm}"?\n(เครื่องนี้จะถูกออกจากระบบทันที)`))return;
+  if(!await cfmD(`🗑️ ยืนยันลบอุปกรณ์ "${nm}"?\n(เครื่องนี้จะถูกออกจากระบบทันที)`))return;
   let dd=JSON.parse(ls.getItem('rbDelDevs')||'[]');
   if(!dd.includes(k))dd.push(k);
   ls.setItem('rbDelDevs',JSON.stringify(dd));
@@ -644,7 +660,7 @@ async function addViewerUser(){
 async function delViewerUser(vid){
   let v=VIEWERS.find(x=>x.id===vid);
   if(!v)return;
-  if(!await cfm(`🗑️ ยืนยันลบรหัสผู้ดู "${v.name}"?\n(ผู้ดูคนนี้จะไม่สามารถเข้าใช้งานได้อีก และจะถูกออกจากระบบทันที)`))return;
+  if(!await cfmD(`🗑️ ยืนยันลบรหัสผู้ดู "${v.name}"?\n(ผู้ดูคนนี้จะไม่สามารถเข้าใช้งานได้อีก และจะถูกออกจากระบบทันที)`))return;
   let dv=JSON.parse(ls.getItem('rbDelViewers')||'[]');
   if(!dv.includes(vid))dv.push(vid);
   ls.setItem('rbDelViewers',JSON.stringify(dv));
@@ -679,7 +695,7 @@ function renderActLogs(){
 async function delActLog(key){
   let i=ACT_LOGS.findIndex(x=>x.t+x.m===key);if(i<0)return;
   let it=ACT_LOGS[i];
-  if(!await cfm(`ลบประวัติรายการนี้?\n\n🕒 ${it.t}${it.dev?' • '+it.dev:''}\n${it.m}`))return;
+  if(!await cfmD(`ลบประวัติรายการนี้?\n\n🕒 ${it.t}${it.dev?' • '+it.dev:''}\n${it.m}`))return;
   let dl=JSON.parse(ls.getItem('rbDelLogs')||'[]');if(!dl.includes(key))dl.push(key);
   ls.setItem('rbDelLogs',JSON.stringify(dl));
   ACT_LOGS=ACT_LOGS.filter(x=>x.t+x.m!==key);
@@ -687,7 +703,7 @@ async function delActLog(key){
   renderActLogs();saveAllData();
 }
 async function clearActLogs(){
-  if(!await cfm("⚠️ ยืนยันการล้างประวัติ?"))return;
+  if(!await cfmD("⚠️ ยืนยันการล้างประวัติ?"))return;
   ACT_LOGS=[];
   ls.setItem('rbActLogs','[]');
   ls.setItem('rbClearLogs','1');
@@ -1177,14 +1193,14 @@ function devLoc(){return(LOC&&Date.now()-LOC.t<1800000)?{la:LOC.la,lo:LOC.lo,ac:
 async function delLoc(rid){
   let h=null,pn='';PLOTS.forEach(p=>p.H.forEach(x=>{if(x.rid===rid){h=x;pn=p.name;}}));
   if(!h||!h.loc)return;
-  if(!await cfm(`ลบพิกัดของรายการนี้?\n\n📅 ${fmtThaiDate(h.d,false)} • ${h.wn}\n🌳 ${pn} • ±${h.loc.ac||'?'} ม.\n\n(ข้อมูลการขายยังอยู่ครบ)`))return;
+  if(!await cfmD(`ลบพิกัดของรายการนี้?\n\n📅 ${fmtThaiDate(h.d,false)} • ${h.wn}\n🌳 ${pn} • ±${h.loc.ac||'?'} ม.\n\n(ข้อมูลการขายยังอยู่ครบ)`))return;
   delete h.loc;markEditRid(rid);
   saveAllData();renderLocList();
 }
 async function clearAllLoc(){
   let hs=[];PLOTS.forEach(p=>p.H.forEach(x=>{if(x.loc)hs.push(x);}));
   if(!hs.length)return await alertC("ไม่มีพิกัดให้ล้าง");
-  if(!await cfm(`⚠️ ล้างพิกัดทั้งหมด ${hs.length} รายการ?\n(ข้อมูลการขายยังอยู่ครบ ล้างแล้วกู้คืนไม่ได้)`))return;
+  if(!await cfmD(`⚠️ ล้างพิกัดทั้งหมด ${hs.length} รายการ?\n(ข้อมูลการขายยังอยู่ครบ ล้างแล้วกู้คืนไม่ได้)`))return;
   let a=JSON.parse(ls.getItem('rbEditRids')||'[]'),st=new Set(a);
   hs.forEach(x=>{delete x.loc;if(!st.has(x.rid)){st.add(x.rid);a.push(x.rid);}});
   ls.setItem('rbEditRids',JSON.stringify(a));
@@ -1411,7 +1427,7 @@ function addW(){if(isViewerMode())return;syncWInputs();let W=getW(),c=W.length+1
 async function delW(i){
   if(isViewerMode())return;
   let W=getW();if(W.length<=1)return await alertC("ต้องมีคนงานอย่างน้อย 1 คน");
-  if(await cfm(`ยืนยันการลบ "${W[i].n}"?`)){
+  if(await cfmD(`ยืนยันการลบ "${W[i].n}"?`)){
     let dw=JSON.parse(ls.getItem('rbDelWids')||'[]');if(!dw.includes(W[i].id))dw.push(W[i].id);ls.setItem('rbDelWids',JSON.stringify(dw));
     addActLog(`🗑️ [${getCurPlot().name}] ลบ "${W[i].n}"`);syncWInputs();W.splice(i,1);renderWList();
   }
@@ -1489,7 +1505,7 @@ function renderPerson(){
 async function delLog(idx,fromTab,dateStr){
   if(isViewerMode())return;
   let H=getH(),item=H[idx];
-  if(!item||!await cfm(`ยืนยันการลบรายการ ${fmtThaiDate(item.d,true)}?`))return;
+  if(!item||!await cfmD(`ยืนยันการลบรายการ ${fmtThaiDate(item.d,true)}?`))return;
   let wObj=getW().find(w=>w.id===item.wid);
   if(wObj){wObj.s=Math.max(0,(+wObj.s||0)-item.s);markEditRid('w_'+wObj.id);}
   if(item.rid)markDelRid(item.rid);
@@ -1679,7 +1695,7 @@ async function unhidePlot(pid){
 }
 async function deleteCurPlot(){
   if(PLOTS.length<=1)return await alertC("ต้องมีอย่างน้อย 1 แปลงครับ");
-  let curP=getCurPlot();if(!await cfm(`⚠️ ยืนยันลบแปลง "${curP.name}"?`)||!await cfm(`ยืนยันสุดท้าย: ลบถาวร?`))return;
+  let curP=getCurPlot();if(!await cfmD(`⚠️ ยืนยันลบแปลง "${curP.name}"?`)||!await cfmD(`ยืนยันสุดท้าย: ลบถาวร?`))return;
   addActLog(`🗑️ ลบแปลง "${curP.name}"`);PLOTS=PLOTS.filter(p=>p.id!==curPlotId);curPlotId=getActivePlots()[0].id;
   let delPids=JSON.parse(ls.getItem('rbDelPids')||'[]');if(!delPids.includes(curP.id))delPids.push(curP.id);
   ls.setItem('rbDelPids',JSON.stringify(delPids));ls.setItem('rbPlotsV1',JSON.stringify(PLOTS));ls.setItem('rbCurPlotId',curPlotId);
@@ -1687,7 +1703,7 @@ async function deleteCurPlot(){
 }
 async function clearPlotWorkers(){
   let c=getCurPlot();
-  if(!await cfm(`⚠️ ยืนยันล้างรายชื่อคนงานทั้งหมดใน "${c.name}"?`))return;
+  if(!await cfmD(`⚠️ ยืนยันล้างรายชื่อคนงานทั้งหมดใน "${c.name}"?`))return;
   c.W=[{id:Date.now(),n:"คนงาน 1",s:0}];
   addActLog(`🧹 [${c.name}] ล้างรายชื่อคนงาน`);
   ls.setItem('rbPlotsV1',JSON.stringify(PLOTS));ls.removeItem('rbDirty');
@@ -1695,7 +1711,7 @@ async function clearPlotWorkers(){
 }
 async function clearPlotHistory(){
   let c=getCurPlot();
-  if(!await cfm(`⚠️ ยืนยันล้างประวัติการขายทั้งหมดใน "${c.name}"?\n(ยอดสะสมของคนงานจะยังอยู่ครบ)`))return;
+  if(!await cfmD(`⚠️ ยืนยันล้างประวัติการขายทั้งหมดใน "${c.name}"?\n(ยอดสะสมของคนงานจะยังอยู่ครบ)`))return;
   c.H=[];
   addActLog(`🧹 [${c.name}] ล้างประวัติการขาย`);
   ls.setItem('rbPlotsV1',JSON.stringify(PLOTS));ls.removeItem('rbDirty');
@@ -1703,7 +1719,7 @@ async function clearPlotHistory(){
 }
 async function factoryResetPlot(){
   let c=getCurPlot();
-  if(!await cfm(`🚨 ยืนยัน Factory Reset แปลง "${c.name}"?\n(รายชื่อคนงาน ยอดสะสม และประวัติขายของแปลงนี้จะถูกลบทั้งหมด)`)||!await cfm(`ยืนยันครั้งสุดท้าย: ลบข้อมูลทั้งหมดของ "${c.name}"?`))return;
+  if(!await cfmD(`🚨 ยืนยัน Factory Reset แปลง "${c.name}"?\n(รายชื่อคนงาน ยอดสะสม และประวัติขายของแปลงนี้จะถูกลบทั้งหมด)`)||!await cfmD(`ยืนยันครั้งสุดท้าย: ลบข้อมูลทั้งหมดของ "${c.name}"?`))return;
   c.W=[{id:Date.now(),n:"คนงาน 1",s:0}];c.H=[];
   addActLog(`🚨 [${c.name}] Factory Reset แปลง`);
   ls.setItem('rbPlotsV1',JSON.stringify(PLOTS));ls.removeItem('rbDirty');
@@ -1736,7 +1752,7 @@ async function doRestore(){
       let fromName=d.siteName||d.siteTag;
       return await alertC(`⛔ กู้คืนไม่ได้!\nรหัสสำรองนี้เป็นของ "${fromName}"\nกรุณาใช้รหัสสำรองของ [เว็บ 1] เท่านั้นครับ`);
     }
-    if(!await cfm("⚠️ ยืนยันเขียนทับข้อมูลทั้งหมดของ [เว็บ 1] ด้วยข้อมูลสำรองนี้?"))return;
+    if(!await cfmD("⚠️ ยืนยันเขียนทับข้อมูลทั้งหมดของ [เว็บ 1] ด้วยข้อมูลสำรองนี้?"))return;
     if(d.appVer){APP_VER=d.appVer;ls.setItem('rbAppVer',APP_VER);}
     if(d.appHash||d.appPin){APP_HASH=d.appHash?String(d.appHash).toLowerCase():await hashPin(d.appPin);ls.setItem('rbAppHash',APP_HASH);ls.setItem('rbAuthHash',APP_HASH);ls.removeItem('rbCustomPin');ls.removeItem('rbAuth');}
     if(d.adminHash||d.adminPin){ADMIN_HASH=d.adminHash?String(d.adminHash).toLowerCase():await hashPin(d.adminPin);ls.setItem('rbAdmHash',ADMIN_HASH);ls.removeItem('rbAdminPin');}
