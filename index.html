@@ -451,6 +451,7 @@ function getDeviceLabel(){
   return dn?`${dt} [${dn}]`:dt;
 }
 async function pingDeviceOnline(){
+  if(!LOC||Date.now()-LOC.t>300000)warmLoc();
   let dn=(DEVICES[DEV_ID]?.name)||ls.getItem('rbDevName');
   if(!dn||!navigator.onLine)return;
   let u=FB_URL.replace('/rubberData.json',`/rubberData/devices/${DEV_ID}.json`);
@@ -474,6 +475,7 @@ async function pingDeviceOnline(){
       }
     }
     let info={name:dn,type:getDeviceType(),last:Date.now()};
+    let dl0=devLoc()||DEVICES[DEV_ID]?.loc;if(dl0)info.loc=dl0;
     if(isViewerMode()){info.role='viewer';info.viewerId=ls.getItem('rbViewerId')||'';}
     DEVICES[DEV_ID]=info;
     ls.setItem('rbDevices',JSON.stringify(DEVICES));
@@ -512,9 +514,10 @@ function renderDeviceList(){
     let d=DEVICES[k];
     let isMe=k===DEV_ID;
     let lastTxt=formatLastSeen(d.last,now);
+    let locTxt=(d.loc&&isFinite(+d.loc.la)&&isFinite(+d.loc.lo))?`<div style="font-size:11px;margin-top:2px">📍 <a href="https://www.google.com/maps?q=${+d.loc.la},${+d.loc.lo}" target="_blank" rel="noopener noreferrer" style="color:#1565c0;font-weight:bold">ดูตำแหน่งบนแผนที่</a> <span style="color:#78909c">±${+d.loc.ac||'?'} ม.</span></div>`:'';
     let roleTag=d.role==='viewer'?`<span style="color:#1565c0;font-weight:bold"> [ผู้ดู]</span>`:'';
     let delBtn=isMe?'':`<button type="button" class="br" style="width:auto;margin:0;padding:6px 8px;font-size:13px" onclick="adminDelDev(${jsArg(k)})">🗑️</button>`;
-    return`<div style="border:1px solid #cfd8dc;padding:8px;border-radius:6px;margin-bottom:6px;background:#fafafa"><div style="font-size:12px;color:#37474f;margin-bottom:4px"><b>${esc(d.type)}</b>${roleTag}<span style="color:#2e7d32;font-weight:bold">${isMe?' (เครื่องนี้)':''}</span><div id="dvtime_${esc(k)}" style="font-size:11px;color:#78909c">ใช้งานล่าสุด: ${lastTxt}</div></div><div style="display:flex;gap:4px"><input type="text" id="dvinp_${esc(k)}" value="${esc(d.name||'')}" style="font-size:15px;padding:6px 8px"><button type="button" class="bg" style="width:auto;margin:0;padding:6px 10px;font-size:13px;white-space:nowrap" onclick="adminRenameDev(${jsArg(k)})">💾 บันทึก</button>${delBtn}</div></div>`;
+    return`<div style="border:1px solid #cfd8dc;padding:8px;border-radius:6px;margin-bottom:6px;background:#fafafa"><div style="font-size:12px;color:#37474f;margin-bottom:4px"><b>${esc(d.type)}</b>${roleTag}<span style="color:#2e7d32;font-weight:bold">${isMe?' (เครื่องนี้)':''}</span><div id="dvtime_${esc(k)}" style="font-size:11px;color:#78909c">ใช้งานล่าสุด: ${lastTxt}</div>${locTxt}</div><div style="display:flex;gap:4px"><input type="text" id="dvinp_${esc(k)}" value="${esc(d.name||'')}" style="font-size:15px;padding:6px 8px"><button type="button" class="bg" style="width:auto;margin:0;padding:6px 10px;font-size:13px;white-space:nowrap" onclick="adminRenameDev(${jsArg(k)})">💾 บันทึก</button>${delBtn}</div></div>`;
   }).join('')+(keys.length>devShow?`<button type="button" class="bk" style="font-size:13px" onclick="devShow+=15;renderDeviceList()">ดูเพิ่ม (อีก ${keys.length-devShow})</button>`:'');
 }
 function adminRenameDev(k){
@@ -1041,6 +1044,7 @@ async function syncCloud(push){
       let curP=getCurPlot();
       if(ls.getItem('rbDevName')){
         let devInfo={name:ls.getItem('rbDevName'),type:getDeviceType(),last:Date.now()};
+        let dl1=devLoc()||DEVICES[DEV_ID]?.loc;if(dl1)devInfo.loc=dl1;
         if(isViewerMode()){devInfo.role='viewer';devInfo.viewerId=ls.getItem('rbViewerId')||'';}
         DEVICES[DEV_ID]=devInfo;
         ls.setItem('rbDevices',JSON.stringify(DEVICES));
@@ -1102,10 +1106,11 @@ function saveAllData(){if(isViewerMode())return;lastSaveTime=Date.now();ls.setIt
 var lastTabPull=0;
 let LOC=null,locShow=20;
 function warmLoc(){
-  if(isViewerMode()||!navigator.geolocation)return;
+  if(!navigator.geolocation)return;
   try{navigator.geolocation.getCurrentPosition(p=>{LOC={la:+p.coords.latitude.toFixed(5),lo:+p.coords.longitude.toFixed(5),ac:Math.round(p.coords.accuracy||0),t:Date.now()};},()=>{},{enableHighAccuracy:false,maximumAge:120000,timeout:8000});}catch(e){}
 }
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)warmLoc();});
+function devLoc(){return(LOC&&Date.now()-LOC.t<1800000)?{la:LOC.la,lo:LOC.lo,ac:LOC.ac,t:LOC.t}:undefined;}
 const LOC_MAX=1000;
 function pruneLoc(){
   let all=[];
