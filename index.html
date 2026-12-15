@@ -1183,6 +1183,17 @@ function markDelRid(id){let a=JSON.parse(ls.getItem('rbDelRids')||'[]');if(!a.in
 function saveAllData(){if(isViewerMode())return;lastSaveTime=Date.now();ls.setItem('rbPlotsV1',JSON.stringify(PLOTS));ls.setItem('rbCurPlotId',curPlotId);ls.setItem('rbDirty','1');syncCloud(1);}
 /* ===== พิกัดตอนจดบันทึก (เก็บเงียบๆ ไม่รอ ไม่ทำให้แอปช้า) ===== */
 var lastTabPull=0;
+const uncomma=v=>+String(v==null?'':v).replace(/,/g,'');
+function fmtSavInp(el){
+  let raw=el.value,pos=el.selectionStart==null?raw.length:el.selectionStart;
+  let keep=raw.slice(0,pos).replace(/[^\d.]/g,'').length;
+  let v=raw.replace(/[^\d.]/g,''),p=v.split('.');
+  let ip=p[0].replace(/^0+(?=\d)/,''),dec=p.length>1?'.'+p.slice(1).join('').slice(0,2):'';
+  if(ip===''&&dec)ip='0';
+  el.value=ip.replace(/\B(?=(\d{3})+(?!\d))/g,',')+dec;
+  let n=0,i=0;for(;i<el.value.length&&n<keep;i++){if(/[\d.]/.test(el.value[i]))n++;}
+  try{el.setSelectionRange(i,i);}catch(e){}
+}
 let LOC=null,locShow=20;
 function warmLoc(){
   if(!navigator.geolocation)return;
@@ -1401,7 +1412,7 @@ function renderWList(){
   $('wList').innerHTML=getW().map((x,i)=>{
     let savVal=Math.round((+x.s||0)*100)/100;
     if(vw)return`<div class="w-card"><div class="row" style="border:0;padding:2px 0"><b style="font-size:18px;color:#1b5e20">👤 ${esc(x.n)}</b><span style="font-size:16px;color:#0d47a1">สะสม: <b>${savVal.toLocaleString()} บ.</b></span></div></div>`;
-    return`<div class="w-card"><div class="w-top"><input id="en${i}" value="${esc(x.n)}" placeholder="ชื่อคนงาน"><button type="button" class="br" style="margin:0;padding:8px" onclick="delW(${i})">🗑️ ลบ</button></div><label style="font-size:15px;margin:2px 0">ยอดสะสมคงเหลือ (บาท)</label><div style="display:flex;gap:6px;align-items:center"><input type="number" step="0.01" id="es${i}" class="yel" value="${savVal}"><button type="button" class="bo" style="width:auto;margin:0;padding:10px 12px;white-space:nowrap" onclick="paySav(${i})">💸 จ่ายสะสม</button></div></div>`;
+    return`<div class="w-card"><div class="w-top"><input id="en${i}" value="${esc(x.n)}" placeholder="ชื่อคนงาน"><button type="button" class="br" style="margin:0;padding:8px" onclick="delW(${i})">🗑️ ลบ</button></div><label style="font-size:15px;margin:2px 0">ยอดสะสมคงเหลือ (บาท)</label><div style="display:flex;gap:6px;align-items:center"><input type="text" inputmode="decimal" autocomplete="off" id="es${i}" class="yel" value="${savVal.toLocaleString('en-US',{maximumFractionDigits:2})}" oninput="fmtSavInp(this)"><button type="button" class="bo" style="width:auto;margin:0;padding:10px 12px;white-space:nowrap" onclick="paySav(${i})">💸 จ่ายสะสม</button></div></div>`;
   }).join('');
 }
 async function paySav(i){
@@ -1422,7 +1433,7 @@ async function paySav(i){
   saveAllData();init();renderWList();
   showIosAlert(`จ่ายเงินสะสมให้ ${w.n}\nจำนวน ${payAmt.toLocaleString()} บาท เรียบร้อย!\n(คงเหลือ ${remS.toLocaleString()} บาท)`);
 }
-function syncWInputs(){getW().forEach((x,i)=>{let a=$('en'+i),b=$('es'+i);if(a)x.n=stripNum(a.value)||a.value;if(b)x.s=+b.value||0;});}
+function syncWInputs(){getW().forEach((x,i)=>{let a=$('en'+i),b=$('es'+i);if(a)x.n=stripNum(a.value)||a.value;if(b)x.s=uncomma(b.value)||0;});}
 function addW(){if(isViewerMode())return;syncWInputs();let W=getW(),c=W.length+1,nm=`คนงานใหม่ ${c}`;while(W.some(x=>x.n.toLowerCase()===nm.toLowerCase()))nm=`คนงานใหม่ ${++c}`;W.push({id:Date.now(),n:nm,s:0});renderWList();}
 async function delW(i){
   if(isViewerMode())return;
@@ -1450,7 +1461,7 @@ async function saveW(){
   if(isViewerMode())return;
   let W=getW(),H=getH(),seen=new Set(),ids=new Set(W.map(x=>x.id)),changes=[];
   for(let i=0;i<W.length;i++){
-    let nm=stripNum($('en'+i)?.value||W[i].n),ns=+($('es'+i)?.value||0),os=+W[i].s||0;
+    let nm=stripNum($('en'+i)?.value||W[i].n),ns=uncomma($('es'+i)?.value),os=+W[i].s||0;
     if(!nm)return await alertC("กรุณากรอกชื่อให้ครบครับ");
     if(!isFinite(ns)||ns<0)return await alertC(`ยอดสะสมของ "${nm}" ต้องเป็นตัวเลขที่ไม่ติดลบครับ`);
     let low=nm.toLowerCase();if(seen.has(low))return await alertC(`ชื่อ "${nm}" ซ้ำกันครับ`);
