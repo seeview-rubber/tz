@@ -580,6 +580,7 @@ function updateDeviceTimes(){
     let el=$('dvtime_'+k);
     if(el)el.innerText='ใช้งานล่าสุด: '+formatLastSeen(DEVICES[k]?.last,now);
   });
+  if(!document.activeElement||!String(document.activeElement.id).startsWith('newViewer'))renderViewerList();
 }
 function renderDeviceList(){
   if(!$('devListBox'))return;
@@ -638,7 +639,8 @@ function renderViewerList(){
     box.innerHTML=`<p style="font-size:13px;color:#78909c;margin:4px 0">ยังไม่มีรหัสผู้ดู</p>`;
     return;
   }
-  box.innerHTML=VIEWERS.map(v=>`<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;padding:8px;border:1px solid #90caf9;background:#e3f2fd;border-radius:6px;margin-bottom:6px"><div><b style="color:#0d47a1;font-size:15px">👁️ ${esc(v.name)}</b><div style="font-size:11px;color:#546e7a">เข้ารหัสปลอดภัยแล้ว</div></div><button type="button" class="br" style="width:auto;margin:0;padding:6px 10px;font-size:13px;white-space:nowrap" onclick="delViewerUser(${jsArg(v.id)})">🗑️ ลบผู้ดู</button></div>`).join('');
+  let nowV=Date.now();
+  box.innerHTML=VIEWERS.map(v=>{let lastV=0;Object.values(DEVICES).forEach(d=>{if(d&&d.viewerId===v.id&&(d.last||0)>lastV)lastV=d.last;});let lastTxt=lastV?formatLastSeen(lastV,nowV):'ยังไม่เคยเข้าใช้งาน';return `<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;padding:8px;border:1px solid #90caf9;background:#e3f2fd;border-radius:6px;margin-bottom:6px"><div><b style="color:#0d47a1;font-size:15px">👁️ ${esc(v.name)}</b><div style="font-size:11px;color:#546e7a">ใช้งานล่าสุด: ${lastTxt}</div></div><button type="button" class="br" style="width:auto;margin:0;padding:6px 10px;font-size:13px;white-space:nowrap" onclick="delViewerUser(${jsArg(v.id)})">🗑️ ลบผู้ดู</button></div>`;}).join('');
 }
 
 async function addViewerUser(){
@@ -1001,7 +1003,7 @@ async function applyCloudData(d){
   if(isViewerMode()&&!isSessionValid()){lockApp();return false;}
   if(d.devices&&typeof d.devices==='object'){
     let dd=new Set(JSON.parse(ls.getItem('rbDelDevs')||'[]'));
-    let mergedDev={...DEVICES,...d.devices};
+    let mergedDev={...DEVICES,...d.devices};Object.keys(DEVICES).forEach(k=>{if(d.devices[k]&&(DEVICES[k]?.last||0)>(d.devices[k]?.last||0))mergedDev[k]=DEVICES[k];});
     dd.forEach(k=>delete mergedDev[k]);
     let newDevStr=JSON.stringify(mergedDev);
     if(newDevStr!==JSON.stringify(DEVICES)){
@@ -1010,6 +1012,7 @@ async function applyCloudData(d){
       ls.setItem('rbDevices',newDevStr);
       if(document.activeElement?.id?.startsWith('dvinp_'))updateDeviceTimes();
       else renderDeviceList();
+      renderViewerList();
     }
   }
   if(Array.isArray(d.actLogs)&&ls.getItem('rbClearLogs')!=='1'){
@@ -1065,6 +1068,7 @@ function startCloudStream(){
         ls.setItem('rbDevices',JSON.stringify(DEVICES));
         if(document.activeElement?.id?.startsWith('dvinp_'))updateDeviceTimes();
         else renderDeviceList();
+        renderViewerList();
         return;
       }
       if(!pkt.data)return;
@@ -1098,7 +1102,7 @@ async function syncCloud(push){
         if(oldD?.appVer&&!isReloading&&oldD.appVer!==APP_VER)pendingVer=oldD.appVer;
         if(oldD?.devices){
           let dd=new Set(JSON.parse(ls.getItem('rbDelDevs')||'[]'));
-          let mergedDev={...oldD.devices,...DEVICES};
+          let mergedDev={...oldD.devices};Object.keys(DEVICES).forEach(k=>{if(!mergedDev[k]||(DEVICES[k]?.last||0)>=(mergedDev[k]?.last||0))mergedDev[k]=DEVICES[k];});
           dd.forEach(k=>delete mergedDev[k]);
           DEVICES=mergedDev;ls.removeItem('rbDelDevs');
         }
