@@ -647,12 +647,13 @@ async function adminDelDev(k){
 function renderViewerList(){
   let box=$('viewerListBox');
   if(!box)return;
+  if(document.activeElement?.id?.startsWith('vwinp_'))return;
   if(!VIEWERS.length){
     box.innerHTML=`<p style="font-size:13px;color:#78909c;margin:4px 0">ยังไม่มีรหัสผู้ดู</p>`;
     return;
   }
   let nowV=Date.now();
-  box.innerHTML=VIEWERS.map(v=>{let lastV=0;Object.values(DEVICES).forEach(d=>{if(d&&d.viewerId===v.id&&(d.last||0)>lastV)lastV=d.last;});let lastTxt=lastV?formatLastSeen(lastV,nowV):'ยังไม่เคยเข้าใช้งาน';return `<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;padding:8px;border:1px solid #90caf9;background:#e3f2fd;border-radius:6px;margin-bottom:6px"><div><b style="color:#0d47a1;font-size:15px">👁️ ${esc(v.name)}</b><div style="font-size:11px;color:#546e7a">ใช้งานล่าสุด: ${lastTxt}</div></div><button type="button" class="br" style="width:auto;margin:0;padding:6px 10px;font-size:13px;white-space:nowrap" onclick="delViewerUser(${jsArg(v.id)})">🗑️ ลบผู้ดู</button></div>`;}).join('');
+  box.innerHTML=VIEWERS.map(v=>{let lastV=0;Object.values(DEVICES).forEach(d=>{if(d&&d.viewerId===v.id&&(d.last||0)>lastV)lastV=d.last;});let lastTxt=lastV?formatLastSeen(lastV,nowV):'ยังไม่เคยเข้าใช้งาน';return `<div style="padding:8px;border:1px solid #90caf9;background:#e3f2fd;border-radius:6px;margin-bottom:6px"><div style="display:flex;gap:4px;align-items:center"><input type="text" id="vwinp_${esc(v.id)}" value="${esc(v.name)}" style="font-size:15px;padding:6px 8px"><button type="button" class="bg" style="width:auto;margin:0;padding:6px 10px;font-size:13px;white-space:nowrap" onclick="renameViewerUser(${jsArg(v.id)})">💾 บันทึก</button><button type="button" class="br" style="width:auto;margin:0;padding:6px 8px;font-size:13px" onclick="delViewerUser(${jsArg(v.id)})">🗑️</button></div><div style="font-size:11px;color:#546e7a;margin-top:4px">👁️ ใช้งานล่าสุด: ${lastTxt}</div></div>`;}).join('');
 }
 
 async function addViewerUser(){
@@ -670,6 +671,23 @@ async function addViewerUser(){
   renderViewerList();
   saveAllData();
   await alertC(`เพิ่มรหัสผู้ดู "${nm}" เรียบร้อยแล้ว!`);
+}
+async function renameViewerUser(vid){
+  let v=VIEWERS.find(x=>x.id===vid),el=$('vwinp_'+vid);
+  if(!v||!el)return;
+  let nm=String(el.value||"").trim();
+  if(!nm)return await alertC("กรุณากรอกชื่อผู้ดูครับ");
+  if(nm===v.name)return;
+  if(VIEWERS.some(x=>x.id!==vid&&x.name.toLowerCase()===nm.toLowerCase()))return await alertC(`มีชื่อผู้ดู "${nm}" อยู่แล้วครับ`);
+  let oldNm=v.name;v.name=nm;
+  ls.setItem('rbViewers',JSON.stringify(VIEWERS));
+  Object.keys(DEVICES).forEach(k=>{if(DEVICES[k]?.viewerId===vid)DEVICES[k].name=`👁️ ${nm}`;});
+  ls.setItem('rbDevices',JSON.stringify(DEVICES));
+  addActLog(`👁️ เปลี่ยนชื่อผู้ดู "${oldNm}" ➔ "${nm}"`);
+  if(document.activeElement)document.activeElement.blur();
+  renderViewerList();
+  saveAllData();
+  await alertC("เปลี่ยนชื่อผู้ดูเรียบร้อยครับ");
 }
 async function delViewerUser(vid){
   let v=VIEWERS.find(x=>x.id===vid);
@@ -845,8 +863,9 @@ async function checkPin(){
     $('loginBox').classList.add('hide');$('appMain').classList.remove('hide');
     applyRoleUI();
     init();await syncCloud(0);pingDeviceOnline();
+    $('wList').innerHTML="";$('delWBox').innerHTML="";
     if(isViewerMode())tab(5);
-    else if(ls.getItem('rbDirty')==='1')syncCloud(1);
+    else{tab(1);if(ls.getItem('rbDirty')==='1')syncCloud(1);}
   }else{
     let fails=+(ls.getItem('rbPinFails')||0)+1;
     ls.setItem('rbPinFails',fails);
@@ -866,6 +885,7 @@ function lockApp(){
   ls.removeItem('rbAuthHash');ls.removeItem('rbAuth');
   ls.removeItem('rbRole');ls.removeItem('rbViewerId');ls.removeItem('rbViewerName');
   useRoleDevId();
+  curTab=1;if($('wList'))$('wList').innerHTML="";
   closeAdminPanel();$('pinInp').value="";
   $('appMain').classList.add('hide');$('loginBox').classList.remove('hide');
   updatePinLockUI();
