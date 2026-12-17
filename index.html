@@ -559,8 +559,15 @@ async function pingDeviceOnline(){
     DEVICES[DEV_ID]=info;
     ls.setItem('rbDevices',JSON.stringify(DEVICES));
     updateDeviceTimes();
+    let vidSeen=isViewerMode()?ls.getItem('rbViewerId'):'';
+    if(vidSeen){
+      let vk='vseen_'+vidSeen,vinfo={name:dn,type:getDeviceType(),last:info.last,role:'viewer',viewerId:vidSeen,seen:1};
+      DEVICES[vk]=vinfo;ls.setItem('rbDevices',JSON.stringify(DEVICES));
+      try{await fetch(FB_URL.replace('/rubberData.json',`/rubberData/devices/${vk}.json`),{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(vinfo)});}catch(e){}
+    }
     let res=await fetch(u,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(info)});
     if(res.ok)ls.setItem('rbDevSynced','1');
+    else if($('syncStatus'))$('syncStatus').innerText=`⚠️ ส่งสถานะออนไลน์ไม่สำเร็จ (รหัส ${res.status})`;
   }catch(e){}
 }
 function formatLastSeen(last,now){
@@ -584,7 +591,7 @@ function updateDeviceTimes(){
 }
 function renderDeviceList(){
   if(!$('devListBox'))return;
-  let keys=Object.keys(DEVICES).sort((a,b)=>(DEVICES[b].last||0)-(DEVICES[a].last||0));
+  let keys=Object.keys(DEVICES).filter(k=>!k.startsWith('vseen_')).sort((a,b)=>(DEVICES[b].last||0)-(DEVICES[a].last||0));
   if(!keys.length){
     $('devListBox').innerHTML=`<p style="font-size:13px;color:#78909c">ยังไม่มีข้อมูลอุปกรณ์</p>`;
     return;
