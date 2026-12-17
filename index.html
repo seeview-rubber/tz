@@ -566,7 +566,7 @@ async function pingDeviceOnline(){
     updateDeviceTimes();
     let vidSeen=isViewerMode()?ls.getItem('rbViewerId'):'';
     if(vidSeen){
-      let vk='vseen_'+vidSeen,vinfo={name:dn,type:getDeviceType(),last:info.last,role:'viewer',viewerId:vidSeen,seen:1};
+      let vk='vseen_'+vidSeen,vinfo={name:dn,type:getDeviceType(),last:info.last,role:'viewer',viewerId:vidSeen,seen:1};if(dl0)vinfo.loc=dl0;
       DEVICES[vk]=vinfo;ls.setItem('rbDevices',JSON.stringify(DEVICES));
       try{await fetch(FB_URL.replace('/rubberData.json',`/rubberData/devices/${vk}.json`),{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(vinfo)});}catch(e){}
     }
@@ -653,7 +653,7 @@ function renderViewerList(){
     return;
   }
   let nowV=Date.now();
-  box.innerHTML=VIEWERS.map(v=>{let lastV=0;Object.values(DEVICES).forEach(d=>{if(d&&d.viewerId===v.id&&(d.last||0)>lastV)lastV=d.last;});let lastTxt=lastV?formatLastSeen(lastV,nowV):'ยังไม่เคยเข้าใช้งาน';return `<div style="padding:8px;border:1px solid #90caf9;background:#e3f2fd;border-radius:6px;margin-bottom:6px"><div style="display:flex;gap:4px;align-items:center"><input type="text" id="vwinp_${esc(v.id)}" value="${esc(v.name)}" style="font-size:15px;padding:6px 8px"><button type="button" class="bg" style="width:auto;margin:0;padding:6px 10px;font-size:13px;white-space:nowrap" onclick="renameViewerUser(${jsArg(v.id)})">💾 บันทึก</button><button type="button" class="br" style="width:auto;margin:0;padding:6px 8px;font-size:13px" onclick="delViewerUser(${jsArg(v.id)})">🗑️</button></div><div style="font-size:11px;color:#546e7a;margin-top:4px">👁️ ใช้งานล่าสุด: ${lastTxt}</div></div>`;}).join('');
+  box.innerHTML=VIEWERS.map(v=>{let lastV=0,locD=null;Object.values(DEVICES).forEach(d=>{if(!d||d.viewerId!==v.id)return;if((d.last||0)>lastV)lastV=d.last;if(d.loc&&isFinite(+d.loc.la)&&isFinite(+d.loc.lo)&&(!locD||(d.last||0)>=(locD.last||0)))locD=d;});let locV=locD?`<div style="font-size:11px;margin-top:2px">📍 <a href="https://www.google.com/maps?q=${+locD.loc.la},${+locD.loc.lo}" target="_blank" rel="noopener noreferrer" style="color:#1565c0;font-weight:bold">ดูตำแหน่งบนแผนที่</a> <span style="color:#78909c">±${+locD.loc.ac||'?'} ม.</span></div>`:'';let lastTxt=lastV?formatLastSeen(lastV,nowV):'ยังไม่เคยเข้าใช้งาน';return `<div style="padding:8px;border:1px solid #90caf9;background:#e3f2fd;border-radius:6px;margin-bottom:6px"><div style="display:flex;gap:4px;align-items:center"><input type="text" id="vwinp_${esc(v.id)}" value="${esc(v.name)}" style="font-size:15px;padding:6px 8px"><button type="button" class="bg" style="width:auto;margin:0;padding:6px 10px;font-size:13px;white-space:nowrap" onclick="renameViewerUser(${jsArg(v.id)})">💾 บันทึก</button><button type="button" class="br" style="width:auto;margin:0;padding:6px 8px;font-size:13px" onclick="delViewerUser(${jsArg(v.id)})">🗑️</button></div><div style="font-size:11px;color:#546e7a;margin-top:4px">👁️ ใช้งานล่าสุด: ${lastTxt}</div>${locV}</div>`;}).join('');
 }
 
 async function addViewerUser(){
