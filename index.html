@@ -442,6 +442,11 @@ if(!DEV_ID){
   ls.setItem('rbDevId',DEV_ID);
 }
 const isViewerMode=()=>ls.getItem('rbRole')==='viewer';
+function useRoleDevId(){
+  let k=isViewerMode()?'rbDevIdV':'rbDevId',id=ls.getItem(k);
+  if(!id){id='dev_'+Date.now()+'_'+Math.floor(Math.random()*1000);ls.setItem(k,id);}
+  DEV_ID=id;
+}
 const getCurViewer=()=>VIEWERS.find(v=>v.id===ls.getItem('rbViewerId'))||null;
 function isSessionValid(){
   if(isViewerMode()){
@@ -538,12 +543,12 @@ async function pingDeviceOnline(){
     let chk=await fetch(u);
     if(chk.ok){
       let cur=await chk.json();
-      if(cur===null&&ls.getItem('rbDevSynced')==='1'){
+      if(cur===null&&ls.getItem('rbDevSynced')===DEV_ID){
         delete DEVICES[DEV_ID];
         ls.removeItem('rbDevName');
         ls.removeItem('rbDevSynced');
         DEV_ID='dev_'+Date.now()+'_'+Math.floor(Math.random()*1000);
-        ls.setItem('rbDevId',DEV_ID);
+        ls.setItem(isViewerMode()?'rbDevIdV':'rbDevId',DEV_ID);
         ls.setItem('rbDevices',JSON.stringify(DEVICES));
         lockApp();
         return;
@@ -566,7 +571,7 @@ async function pingDeviceOnline(){
       try{await fetch(FB_URL.replace('/rubberData.json',`/rubberData/devices/${vk}.json`),{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(vinfo)});}catch(e){}
     }
     let res=await fetch(u,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(info)});
-    if(res.ok)ls.setItem('rbDevSynced','1');
+    if(res.ok)ls.setItem('rbDevSynced',DEV_ID);
     else if($('syncStatus'))$('syncStatus').innerText=`⚠️ ส่งสถานะออนไลน์ไม่สำเร็จ (รหัส ${res.status})`;
   }catch(e){}
 }
@@ -591,7 +596,7 @@ function updateDeviceTimes(){
 }
 function renderDeviceList(){
   if(!$('devListBox'))return;
-  let keys=Object.keys(DEVICES).filter(k=>!k.startsWith('vseen_')).sort((a,b)=>(DEVICES[b].last||0)-(DEVICES[a].last||0));
+  let keys=Object.keys(DEVICES).filter(k=>!k.startsWith('vseen_')&&DEVICES[k]?.role!=='viewer').sort((a,b)=>(DEVICES[b].last||0)-(DEVICES[a].last||0));
   if(!keys.length){
     $('devListBox').innerHTML=`<p style="font-size:13px;color:#78909c">ยังไม่มีข้อมูลอุปกรณ์</p>`;
     return;
@@ -833,6 +838,7 @@ async function checkPin(){
       ls.removeItem('rbViewerName');
       ls.setItem('rbAuthHash',APP_HASH);
     }
+    useRoleDevId();
     await ensureDeviceName();
     ls.removeItem('rbAuth');ls.removeItem('rbCustomPin');ls.removeItem('rbAdminPin');
     if(err)err.classList.add('hide');
@@ -859,6 +865,7 @@ function lockApp(){
   if(fbStream){fbStream.close();fbStream=null;}
   ls.removeItem('rbAuthHash');ls.removeItem('rbAuth');
   ls.removeItem('rbRole');ls.removeItem('rbViewerId');ls.removeItem('rbViewerName');
+  useRoleDevId();
   closeAdminPanel();$('pinInp').value="";
   $('appMain').classList.add('hide');$('loginBox').classList.remove('hide');
   updatePinLockUI();
@@ -1062,7 +1069,7 @@ function startCloudStream(){
               ls.removeItem('rbDevName');
               ls.removeItem('rbDevSynced');
               DEV_ID='dev_'+Date.now()+'_'+Math.floor(Math.random()*1000);
-              ls.setItem('rbDevId',DEV_ID);
+              ls.setItem(isViewerMode()?'rbDevIdV':'rbDevId',DEV_ID);
               ls.setItem('rbDevices',JSON.stringify(DEVICES));
               lockApp();
               return;
@@ -1793,6 +1800,7 @@ async function doRestore(){
 }
 
 if(isSessionValid()){(async()=>{
+  useRoleDevId();
   await ensureDeviceName();$('loginBox').classList.add('hide');$('appMain').classList.remove('hide');
   applyRoleUI();init();syncCloud(0);pingDeviceOnline();warmLoc();
   if(isViewerMode())tab(5);
