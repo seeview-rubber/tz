@@ -442,11 +442,6 @@ if(!DEV_ID){
   ls.setItem('rbDevId',DEV_ID);
 }
 const isViewerMode=()=>ls.getItem('rbRole')==='viewer';
-function useRoleDevId(){
-  let k=isViewerMode()?'rbDevIdV':'rbDevId',id=ls.getItem(k);
-  if(!id){id='dev_'+Date.now()+'_'+Math.floor(Math.random()*1000);ls.setItem(k,id);}
-  DEV_ID=id;
-}
 const getCurViewer=()=>VIEWERS.find(v=>v.id===ls.getItem('rbViewerId'))||null;
 function isSessionValid(){
   if(isViewerMode()){
@@ -838,7 +833,6 @@ async function checkPin(){
       ls.removeItem('rbViewerName');
       ls.setItem('rbAuthHash',APP_HASH);
     }
-    useRoleDevId();
     await ensureDeviceName();
     ls.removeItem('rbAuth');ls.removeItem('rbCustomPin');ls.removeItem('rbAdminPin');
     if(err)err.classList.add('hide');
@@ -865,7 +859,6 @@ function lockApp(){
   if(fbStream){fbStream.close();fbStream=null;}
   ls.removeItem('rbAuthHash');ls.removeItem('rbAuth');
   ls.removeItem('rbRole');ls.removeItem('rbViewerId');ls.removeItem('rbViewerName');
-  useRoleDevId();
   closeAdminPanel();$('pinInp').value="";
   $('appMain').classList.add('hide');$('loginBox').classList.remove('hide');
   updatePinLockUI();
@@ -1800,7 +1793,6 @@ async function doRestore(){
 }
 
 if(isSessionValid()){(async()=>{
-  useRoleDevId();
   await ensureDeviceName();$('loginBox').classList.add('hide');$('appMain').classList.remove('hide');
   applyRoleUI();init();syncCloud(0);pingDeviceOnline();warmLoc();
   if(isViewerMode())tab(5);
