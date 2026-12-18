@@ -22,7 +22,7 @@ input[type="date"]{min-height:46px}
 .g2>div{min-width:0}
 button{width:100%;max-width:100%;padding:10px 6px;font-size:15px;font-weight:bold;border:0;border-radius:8px;color:#fff;margin-top:8px;cursor:pointer}
 .bg{background:#2e7d32}.bb{background:#1565c0}.bo{background:#ef6c00}.br{background:#c62828}.bk{background:#455a64}
-.bm{background:#fff;color:#1b5e20;border:2px solid #1b5e20;margin-top:0}
+.bm{background:#fff;color:#1b5e20;border:2px solid #1b5e20;margin-top:0;padding:7px 4px;font-size:14px;line-height:1.3}
 .bm.act{background:#1b5e20;color:#fff}
 .row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 0;border-bottom:1px dashed #ccc}
 .big{font-size:22px;color:#1b5e20;font-weight:bold}
@@ -89,6 +89,36 @@ th{background:#e8f5e9;text-align:center}
 .viewer-nav #m3 { order: 3; } /* สรุปรายปี */
 .viewer-nav #m2 { order: 4; } /* ยอดสะสมคนงาน */
 .viewer-nav #m6 { order: 5; grid-column: span 2; } /* พิมพ์สลิป (ขยายเต็มแถวล่างสุดให้สมดุล) */
+.ov-chip{padding:8px 14px;border-radius:20px;background:#fff;border:2px solid #1b5e20;font-size:13px;font-weight:bold;color:#1b5e20}
+.ov-hero{background:#1b5e20;border-radius:20px;padding:20px;color:#fff;margin-bottom:12px}
+.ov-hero small{display:block;font-size:13px;opacity:.9}
+.ov-hero b{display:block;font-size:34px;line-height:1.2}
+.ov-hero b span{font-size:17px}
+.ov-badge{display:inline-block;margin-top:6px;padding:4px 12px;border-radius:14px;background:#fff;color:#1b5e20;font-size:13px;font-weight:bold}
+.ov-badge.dn{color:#b71c1c}
+.ov-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-bottom:12px}
+.ov-card{background:#fff;border-radius:16px;padding:14px;box-shadow:0 2px 8px #0001}
+.ov-card small{display:block;font-size:12px;color:#4a5f52}
+.ov-card b{display:block;font-size:22px;color:#1b5e20;margin-top:2px}
+.ov-card.am{background:#fff3e0;border:2px solid #ffb300;box-shadow:none}
+.ov-card.am small{color:#8a4b00}.ov-card.am b{color:#8a3b00}
+.ov-sec{background:#fff;border-radius:16px;padding:16px;box-shadow:0 2px 8px #0001;margin-bottom:12px}
+.ov-sec h3{margin:0 0 12px;font-size:15px;color:#1b5e20}
+.ov-rk{margin-bottom:12px}.ov-rk:last-child{margin-bottom:0}
+.ov-rk .t{display:flex;justify-content:space-between;font-size:14px}
+.ov-track{height:10px;border-radius:5px;background:#e8f5e9;margin-top:6px}
+.ov-track i{display:block;height:10px;border-radius:5px;background:#2e7d32}
+.ov-bars{display:flex;align-items:flex-end;gap:8px;height:140px}
+.ov-bars div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:4px;font-size:10px;color:#4a5f52}
+.ov-bars i{display:block;width:100%;border-radius:6px 6px 0 0;background:#a5d6a7}
+.ov-bars div.cur{color:#1b5e20;font-weight:bold}.ov-bars div.cur i{background:#1b5e20}
+.ov-lbl{display:flex;gap:8px;margin-top:6px;font-size:11px;color:#4a5f52;text-align:center}.ov-lbl span{flex:1}
+.ov-lbl span.cur{color:#1b5e20;font-weight:bold}
+.ov-c .ov-hero{padding:14px;border-radius:16px}.ov-c .ov-hero small{font-size:12px}.ov-c .ov-hero b{font-size:28px}.ov-c .ov-hero b span{font-size:15px}.ov-c .ov-badge{font-size:12px;padding:3px 10px}
+.ov-c .ov-card{padding:10px;border-radius:14px}.ov-c .ov-card small{font-size:11px}.ov-c .ov-card b{font-size:19px}
+.ov-c .ov-sec{padding:12px;border-radius:14px}.ov-c .ov-sec h3{font-size:14px;margin-bottom:8px}
+.ov-c .ov-rk .t,.ov-c .ov-rk .t b{font-size:13px!important}.ov-c .ov-lbl{font-size:10px}
+.ov-bars.m12{gap:3px}.ov-bars.m12 div{font-size:9px}.ov-lbl.m12{gap:3px;font-size:9px}.ov-lbl.m12 span{white-space:nowrap}
 
 .ios-alert-overlay{position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.45);z-index:99999;display:flex;justify-content:center;align-items:center;padding:16px}
 .ios-alert-box{width:100%;max-width:290px;background:rgba(44,44,46,0.96);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border-radius:14px;overflow:hidden;box-shadow:0 8px 24px rgba(0,0,0,0.35);text-align:center;animation:iosPop 0.18s ease-out}
@@ -325,6 +355,7 @@ th{background:#e8f5e9;text-align:center}
 <label>เลือกปี พ.ศ.</label>
 <select id="yrSel" onchange="renderYear()"></select>
 <div id="yrSum"></div>
+<div id="yrCards" style="margin-top:12px"></div>
 </div>
 <div id="p4" class="box hide no-print" style="overflow-x:auto">
 <h2>👤 ยอดรายคนย้อนหลัง</h2>
@@ -345,6 +376,7 @@ th{background:#e8f5e9;text-align:center}
 </div>
 <div id="dailySum"></div>
 <div id="dailyDetail"></div>
+<div id="dailyCards" style="margin-top:12px"></div>
 </div>
 <div id="p6" class="box hide">
 <div class="no-print">
@@ -1446,6 +1478,57 @@ function tab(n){
   if(n==6)initSlipPage();
   if(n==1)warmLoc();
 }
+const ovF=n=>(Math.round((+n||0)*100)/100).toLocaleString('th-TH',{maximumFractionDigits:2});
+const ovK=v=>v>=1000?Math.round(v/1000)+'k':String(Math.round(v));
+function ovBadge(cur,prev,txt){
+  if(prev>0){let pc=Math.round((cur-prev)/prev*100);return pc>=0?`<span class="ov-badge">เพิ่มขึ้น ${pc}% จาก${txt}</span>`:`<span class="ov-badge dn">ลดลง ${Math.abs(pc)}% จาก${txt}</span>`;}
+  return `<span class="ov-badge">${txt}ยังไม่มีข้อมูล</span>`;
+}
+function ovStats(list){
+  let tot=list.reduce((a,h)=>a+(+h.t||0),0),kg=list.reduce((a,h)=>a+(+h.w||0),0),last=null;
+  list.forEach(h=>{if(!last||(h.d||'')>=(last.d||''))last=h;});
+  let g=new Map();list.forEach(h=>{let o=g.get(h.wid)||{n:stripNum(h.wn)||h.wn||'-',kg:0};o.kg+=(+h.w||0);g.set(h.wid,o);});
+  return{tot,kg,last,sav:list.reduce((a,h)=>a+(+h.s||0),0),pay:list.reduce((a,h)=>a+(+h.p||0),0),avg:kg>0?tot/kg:0,top:[...g.values()].sort((a,b)=>b.kg-a.kg).slice(0,3)};
+}
+function ovHtml(o){
+  let rk=o.top.length?o.top.map((t,i)=>`<div class="ov-rk"><div class="t"><b style="font-size:14px;color:#1c2b21;margin:0;display:inline">${i+1}. ${esc(t.n)}</b><span>${ovF(t.kg)} กก.</span></div><div class="ov-track"><i style="width:${Math.round(t.kg/o.top[0].kg*100)}%"></i></div></div>`).join(''):`<div style="color:#78909c;text-align:center">${o.emptyTxt}</div>`;
+  let barSec='';
+  if(o.vals){
+    let mx=Math.max(...o.vals,1),mc=o.vals.length>6?' m12':'';
+    let bars=o.vals.map((v,i)=>`<div class="${i===o.curIdx?'cur':''}">${ovK(v)}<i style="height:${v>0?Math.max(6,Math.round(v/mx*110)):2}px"></i></div>`).join('');
+    let lbl=o.labels.map((l,i)=>`<span class="${i===o.curIdx?'cur':''}">${l}</span>`).join('');
+    barSec=`<div class="ov-sec"><h3>${o.barTitle}</h3><div class="ov-bars${mc}">${bars}</div><div class="ov-lbl${mc}">${lbl}</div></div>`;
+  }
+  return `<div class="${o.compact?'ov-c':''}"><div class="ov-hero"><small>${o.heroLbl}</small><b>${ovF(o.tot)} <span>บาท</span></b>${o.badge}</div>
+<div class="ov-grid"><div class="ov-card"><small>น้ำหนักยางรวม</small><b>${ovF(o.kg)}</b><small>กิโลกรัม</small></div><div class="ov-card"><small>ราคาล่าสุด</small><b>${o.last?ovF(o.last.pr):'-'}</b><small>บาท / กก.</small></div><div class="ov-card"><small>${o.avgLbl}</small><b>${o.kg>0?ovF(o.avg):'-'}</b><small>บาท / กก.</small></div><div class="ov-card"><small>ยอดสะสมคนงานรวม</small><b>${ovF(o.savP)}</b><small>${o.savPUnit}</small></div><div class="ov-card am" style="grid-column:span 2"><small>ยอดคงเหลือรวม</small><b>${ovF(o.rem)}</b><small>บาท</small></div></div>
+<div class="ov-sec"><h3>${o.topTitle}</h3>${rk}</div>${barSec}</div>`;
+}
+function ovCardsFor(y,m,compact){
+  let H=getH(),today=getThaiToday(),allY=y==='all',allM=m==='all';
+  let inP=h=>{let d=h.d||'';return(allY||d.slice(0,4)==y)&&(allM||(+d.slice(5,7)-1)===+m);};
+  let st=ovStats(H.filter(inP)),sum=l=>l.reduce((a,h)=>a+(+h.t||0),0);
+  let mn=allM?'':MF[+m],yb=allY?'':(+y+543);
+  let o={compact,tot:st.tot,kg:st.kg,last:st.last,avg:st.avg,savP:st.sav,rem:st.tot-st.sav-st.pay,top:st.top,emptyTxt:'ยังไม่มีรายการขาย',badge:'',vals:null,labels:M,curIdx:-1,barTitle:'ยอดขายรายเดือน'};
+  let v12=()=>Array.from({length:12},(_,i)=>sum(H.filter(h=>inP(h)&&(+(h.d||'').slice(5,7)-1)===i)));
+  if(!allY&&!allM){
+    let months=[];for(let k=5;k>=0;k--){let d=new Date(Date.UTC(+y,+m-k,1));months.push({y:d.getUTCFullYear(),m:d.getUTCMonth()});}
+    o.vals=months.map(x=>sum(H.filter(h=>(h.d||'').startsWith(x.y+'-'+String(x.m+1).padStart(2,'0')))));
+    let isNow=today.slice(0,7)===y+'-'+String(+m+1).padStart(2,'0');
+    Object.assign(o,{heroLbl:`ยอดขายเดือน${mn} ${yb}`,badge:ovBadge(o.vals[5],o.vals[4],'เดือนก่อน'),avgLbl:isNow?'ราคาเฉลี่ยเดือนนี้':`ราคาเฉลี่ยเดือน${mn}`,savPUnit:isNow?'บาท (หักสะสมเดือนนี้)':`บาท (หักสะสมเดือน${mn})`,topTitle:isNow?'ได้ยางมากสุดเดือนนี้':`ได้ยางมากสุดเดือน${mn}`,emptyTxt:isNow?'ยังไม่มีรายการขายเดือนนี้':'ไม่มีรายการขายในเดือนนี้',barTitle:'ยอดขาย 6 เดือนล่าสุด',labels:months.map(x=>M[x.m]),curIdx:5});
+  }else if(!allY){
+    let prev=sum(H.filter(h=>(h.d||'').slice(0,4)==String(+y-1)));
+    Object.assign(o,{heroLbl:`ยอดขายปี พ.ศ. ${yb}`,badge:ovBadge(st.tot,prev,'ปีก่อน'),avgLbl:'ราคาเฉลี่ยทั้งปี',savPUnit:'บาท (หักสะสมทั้งปี)',topTitle:'ได้ยางมากสุดปีนี้',vals:v12(),curIdx:y===today.slice(0,4)?+today.slice(5,7)-1:-1});
+  }else if(allM){
+    Object.assign(o,{heroLbl:'ยอดขายรวมทุกปี',avgLbl:'ราคาเฉลี่ยรวม',savPUnit:'บาท (หักสะสมทุกปี)',topTitle:'ได้ยางมากสุดตลอดมา',vals:v12()});
+  }else{
+    Object.assign(o,{heroLbl:`ยอดขายเดือน${mn} (ทุกปี)`,avgLbl:`ราคาเฉลี่ยเดือน${mn}`,savPUnit:'บาท (หักสะสมรวม)',topTitle:`ได้ยางมากสุดเดือน${mn} (ทุกปี)`});
+  }
+  return ovHtml(o);
+}
+function renderYearCards(yy){
+  let box=$('yrCards');if(!box)return;
+  box.innerHTML=ovCardsFor(yy,'all',true);
+}
 function renderWList(){
   let vw=isViewerMode();
   $('wList').innerHTML=getW().map((x,i)=>{
@@ -1514,6 +1597,7 @@ async function saveW(){
 }
 function renderYear(){
   let y=$('yrSel').value,tc=0,tw=0,tt=0,ts=0,td=0,tp=0;
+  renderYearCards(y);
   let md=Array.from({length:12},()=>({dates:new Set(),w:0,t:0,s:0,d:0,p:0}));
   getH().forEach(x=>{
     let d=new Date(x.d);
@@ -1581,6 +1665,7 @@ async function saveSlipPdf(){
 
 function renderDaily(){
   let y=$('dYrSel').value,m=$('dMoSel').value,dm=new Map(),tw=0,tt=0,ts=0,td=0,tp=0;$('dailyDetail').innerHTML="";
+  if($('dailyCards'))$('dailyCards').innerHTML=ovCardsFor(y,m,true);
   getH().forEach(x=>{
     let d=new Date(x.d);
     if(!isNaN(d)&&(y==='all'||d.getFullYear()==y)&&(m==='all'||d.getMonth()==m)){
