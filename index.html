@@ -1473,7 +1473,7 @@ async function paySav(i){
   showIosAlert(`จ่ายเงินสะสมให้ ${w.n}\nจำนวน ${payAmt.toLocaleString()} บาท เรียบร้อย!\n(คงเหลือ ${remS.toLocaleString()} บาท)`);
 }
 function syncWInputs(){getW().forEach((x,i)=>{let a=$('en'+i),b=$('es'+i);if(a)x.n=stripNum(a.value)||a.value;if(b)x.s=uncomma(b.value)||0;});}
-function addW(){if(isViewerMode())return;syncWInputs();let W=getW(),c=W.length+1,nm=`คนงานใหม่ ${c}`;while(W.some(x=>x.n.toLowerCase()===nm.toLowerCase()))nm=`คนงานใหม่ ${++c}`;W.push({id:Date.now(),n:nm,s:0});renderWList();}
+function addW(){if(isViewerMode())return;syncWInputs();let W=getW(),c=W.length+1,nm=`คนงาน ${c}`;while(W.some(x=>x.n.toLowerCase()===nm.toLowerCase()))nm=`คนงาน ${++c}`;W.push({id:Date.now(),n:nm,s:0});renderWList();}
 async function delW(i){
   if(isViewerMode())return;
   let W=getW();if(W.length<=1)return await alertC("ต้องมีคนงานอย่างน้อย 1 คน");
