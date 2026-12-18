@@ -1782,14 +1782,18 @@ async function toggleAdminPanel(){
   if(!$('adminPanel').classList.contains('hide'))return closeAdminPanel();
   let pwd=await promptC("🔐 ใส่รหัสผ่านแอดมิน:","",{pw:true,num:true});if(pwd===null)return;
   if(await hashPin(pwd)===ADMIN_HASH){
-    $('curPinDisplay').innerText="🔒 เข้ารหัสปลอดภัยแล้ว";$('curAdminPinDisplay').innerText="🔒 เข้ารหัสปลอดภัยแล้ว";
-    $('newPinInp').value="";$('newAdminPinInp').value="";
-    $('adminPanel').classList.remove('hide');$('btnAdminToggle').classList.add('hide');
-    actShow=30;devShow=15;
-    requestAnimationFrame(()=>setTimeout(()=>{renderPlotSelector();refreshActLogs();},0));
+    showAdminPanel();
+    try{ls.setItem('rbAdminOpen','1');}catch(e){}
   }else await alertC("❌ รหัสผ่านไม่ถูกต้องครับ");
 }
-function closeAdminPanel(){$('adminPanel').classList.add('hide');$('btnAdminToggle').classList.remove('hide');$('bkBox').value="";}
+function showAdminPanel(){
+  $('curPinDisplay').innerText="🔒 เข้ารหัสปลอดภัยแล้ว";$('curAdminPinDisplay').innerText="🔒 เข้ารหัสปลอดภัยแล้ว";
+  $('newPinInp').value="";$('newAdminPinInp').value="";
+  $('adminPanel').classList.remove('hide');$('btnAdminToggle').classList.add('hide');
+  actShow=30;devShow=15;
+  requestAnimationFrame(()=>setTimeout(()=>{renderPlotSelector();refreshActLogs();},0));
+}
+function closeAdminPanel(){$('adminPanel').classList.add('hide');$('btnAdminToggle').classList.remove('hide');$('bkBox').value="";try{ls.removeItem('rbAdminOpen');}catch(e){}}
 async function forceUpdateAll(){
   if(!await cfm("⚠️ ยืนยันส่งสัญญาณอัปเดตไปยังทุกเครื่อง?\n(อัปไฟล์ขึ้นโฮสต์แล้ว)"))return;
   let newVer='v_'+Date.now();APP_VER=newVer;ls.setItem('rbAppVer',newVer);
@@ -1917,6 +1921,7 @@ if(isSessionValid()){(async()=>{
   useRoleDevId();
   await ensureDeviceName();$('loginBox').classList.add('hide');$('appMain').classList.remove('hide');
   applyRoleUI();init();syncCloud(0);pingDeviceOnline();warmLoc();
+  if(!isViewerMode()&&ls.getItem('rbAdminOpen')==='1')showAdminPanel();
   if(isViewerMode())tab(5);
 })();}else{updatePinLockUI();}
 </script>
