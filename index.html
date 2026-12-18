@@ -1277,9 +1277,9 @@ function fmtThaiDate(str,short){let[y,m,d]=str.split('-');if(!d)return str;let b
 function init(){
   renderPlotSelector();let W=getW();
   if(!W.length){setW([{id:Date.now(),n:"คนงาน 1",s:0}]);W=getW();}
-  let v=$('wSel').value||0;
-  $('wSel').innerHTML=W.map((x,i)=>`<option value="${i}">${esc(x.n)}</option>`).join('');
-  $('wSel').value=W[v]?v:0;
+  let v=$('wSel').value;
+  $('wSel').innerHTML=`<option value="">-- เลือกคนงาน --</option>`+W.map((x,i)=>`<option value="${i}">${esc(x.n)}</option>`).join('');
+  $('wSel').value=(v!==""&&W[+v])?v:"";
   let curMo=$('dMoSel').value;
   $('dMoSel').innerHTML=`<option value="all">ทุกเดือน</option>`+MF.map((m,i)=>`<option value="${i}">${m}</option>`).join('');
   let nowMo=new Date(Date.now()+7*3600000).getMonth();
@@ -1331,7 +1331,7 @@ function updDedCust(idx,val){DED_ITEMS[idx].custom=val;}
 function updDedAmt(idx,val){DED_ITEMS[idx].amt=Math.max(0,+val||0);calc(1);}
 
 function calc(man){
-  let i=+$('wSel').value||0;
+  let i=+$('wSel').value||0,noW=$('wSel').value==="";
   let tot=Math.round((+$('wt').value||0)*(+$('prc').value||0)*100)/100;
   let inc=Math.round(tot*(+$('wp').value||0))/100;
   let autoSav=Math.round(inc*(+$('sp').value||0))/100;
@@ -1340,7 +1340,7 @@ function calc(man){
   let raw=$('mSav').value.trim();
   let sav=raw===""?autoSav:(+raw||0);
   let ded=DED_ITEMS.reduce((sum,x)=>sum+(Math.max(0,+x.amt||0)),0);
-  let base=getBaseSav(i);
+  let base=noW?0:getBaseSav(i);
   let net=Math.round((inc-sav-ded)*100)/100;
   let newS=Math.round((base+sav)*100)/100;
   S={tot,inc,sav,ded,net,newS};
@@ -1361,6 +1361,7 @@ function checkEntry(f){
 async function save(){
   if(isViewerMode())return;
   calc(1);
+  if($('wSel').value==="")return showIosAlert('กรุณาเลือกชื่อคนงาน');
   let chkErr=checkEntry({dt:$('dt').value,wt:+$('wt').value,prc:+$('prc').value,wp:$('wp').value.trim()===''?NaN:+$('wp').value,sp:$('sp').value.trim()===''?NaN:+$('sp').value,sav:S.sav,ded:S.ded,inc:S.inc,net:S.net});
   if(chkErr)return showIosAlert(chkErr);
   let W=getW(),H=getH(),i=+$('wSel').value,pName=getCurPlot().name;
@@ -1399,7 +1400,7 @@ async function save(){
   let logExtra=noteTxt?`, ${noteTxt}`:"";
   addActLog(`📝 [${pName}] จดขายยาง ${fmtThaiDate(rec.d,true)} ของ ${rec.wn} (นน. ${rec.w.toLocaleString()} กก., ราคา ${rec.pr} บ., สะสม ${rec.s.toLocaleString()} บ.${logExtra}, สุทธิ ${rec.p.toLocaleString()} บาท)`);
   saveAllData();
-  showIosAlert(`บันทึกของ ${rec.wn} แล้ว!`,()=>{$('wt').value="";$('mSav').value="";DED_ITEMS=[];renderDedList();calc(0);});
+  showIosAlert(`บันทึกของ ${rec.wn} แล้ว!`,()=>{$('wSel').value="";$('wt').value="";$('mSav').value="";DED_ITEMS=[];renderDedList();calc(0);});
 }
 function recPct(c){
   let wp=(c.wp!=null&&isFinite(+c.wp))?+c.wp:(c.t?Math.round((c.i/c.t)*1000)/10:40);
@@ -1427,7 +1428,7 @@ async function editLog(idx,fromTab){
 }
 function cancelEdit(){
   let wasEdit=editIdx>=0,rt=editFromTab||4,rd=$('dt').value;
-  editIdx=-1;$('wt').value="";$('mSav').value="";DED_ITEMS=[];renderDedList();
+  editIdx=-1;$('wSel').value="";$('wt').value="";$('mSav').value="";DED_ITEMS=[];renderDedList();
   $('dt').value=getThaiToday();$('p1Title').innerText="🌳 จดขายขี้ยางก้อน";
   $('editBanner').classList.add('hide');$('btnCancelEdit').classList.add('hide');
   $('btnSave').innerText="💾 บันทึกยอดเงินนี้";$('btnSave').className="bg";calc(0);
