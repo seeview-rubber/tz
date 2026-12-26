@@ -1790,11 +1790,21 @@ function renderSlipPreview(){
 async function toggleAdminPanel(){
   if(isViewerMode())return;
   if(!$('adminPanel').classList.contains('hide'))return closeAdminPanel();
+  const waitText=ms=>{let m=Math.ceil(ms/60000);return m>=60?Math.ceil(m/60)+' ชั่วโมง':m+' นาที';};
+  let left=+(ls.getItem('rbAdmPanelLockUntil')||0)-Date.now();
+  if(left>0)return await alertC("⏳ ใส่รหัสแอดมินผิดหลายครั้ง กรุณารออีก "+waitText(left));
   let pwd=await promptC("🔐 ใส่รหัสผ่านแอดมิน:","",{pw:true,num:true});if(pwd===null)return;
   if(await hashPin(pwd)===ADMIN_HASH){
+    ls.removeItem('rbAdmPanelFails');ls.removeItem('rbAdmPanelLockUntil');
     showAdminPanel();
     try{ls.setItem('rbAdminOpen','1');}catch(e){}
-  }else await alertC("❌ รหัสผ่านไม่ถูกต้องครับ");
+  }else{
+    let fails=+(ls.getItem('rbAdmPanelFails')||0)+1;
+    ls.setItem('rbAdmPanelFails',fails);
+    let waitMin=fails<3?0:[5,15,60,360,1440][Math.min(fails,7)-3];
+    if(waitMin)ls.setItem('rbAdmPanelLockUntil',Date.now()+waitMin*60000);
+    await alertC("❌ รหัสผ่านไม่ถูกต้องครับ"+(waitMin?" กรุณารอ "+waitText(waitMin*60000):""));
+  }
 }
 function showAdminPanel(){
   $('curPinDisplay').innerText="🔒 เข้ารหัสปลอดภัยแล้ว";$('curAdminPinDisplay').innerText="🔒 เข้ารหัสปลอดภัยแล้ว";
