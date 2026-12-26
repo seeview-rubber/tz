@@ -834,16 +834,26 @@ function updatePinLockUI(){
   }
 }
 async function adminUnlockPin(){
+  const waitText=ms=>{let m=Math.ceil(ms/60000);return m>=60?Math.ceil(m/60)+' ชั่วโมง':m+' นาที';};
+  let left=+(ls.getItem('rbAdmLockUntil')||0)-Date.now();
+  if(left>0)return await alertC("⏳ ใส่รหัสแอดมินผิดหลายครั้ง กรุณารออีก "+waitText(left));
   let pwd=await promptC("🔐 ใส่รหัสผ่านแอดมิน:","",{pw:true,num:true});
   if(pwd===null)return;
   let h=await hashPin(pwd);
-  if(h===ADMIN_HASH||h===DEF_ADM_HASH){
+  if(h===ADMIN_HASH){
+    ls.removeItem('rbAdmFails');ls.removeItem('rbAdmLockUntil');
     ls.removeItem('rbPinFails');ls.removeItem('rbPinLockUntil');
     if(pinTimer){clearInterval(pinTimer);pinTimer=null;}
     $('pinInp').disabled=false;$('btnLogin').disabled=false;
     $('pinErr').classList.add('hide');$('btnAdminUnlock').classList.add('hide');
     await alertC("✅ ปลดล็อกเรียบร้อยแล้ว");$('pinInp').focus();
-  }else await alertC("❌ รหัสผ่านแอดมินไม่ถูกต้อง");
+  }else{
+    let fails=+(ls.getItem('rbAdmFails')||0)+1;
+    ls.setItem('rbAdmFails',fails);
+    let waitMin=fails<3?0:[5,15,60,360,1440][Math.min(fails,7)-3];
+    if(waitMin)ls.setItem('rbAdmLockUntil',Date.now()+waitMin*60000);
+    await alertC("❌ รหัสผ่านแอดมินไม่ถูกต้อง"+(waitMin?" กรุณารอ "+waitText(waitMin*60000):""));
+  }
 }
 async function checkPin(){
   if(updatePinLockUI())return;
