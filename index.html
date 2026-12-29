@@ -747,6 +747,12 @@ async function delViewerUser(vid){
   saveAllData();
   await alertC(`ลบรหัสผู้ดู "${v.name}" เรียบร้อยแล้ว`);
 }
+function logKey(x){
+  const m=String(x&&x.t||'').match(/(\d+)\s+(\S+)\s+(\d+)\s+(\d+)[:.](\d+)/);if(!m)return 0;
+  const mo=['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'].indexOf(m[2]);
+  return((((+m[3]*13+mo)*32+ +m[1])*24+ +m[4])*60)+ +m[5];
+}
+function trimLogs(){ACT_LOGS.sort((a,b)=>logKey(b)-logKey(a));if(ACT_LOGS.length>100)ACT_LOGS.length=100;}
 function addActLog(msg){
   let d=new Date();
   let tm=d.toLocaleDateString('th-TH',{day:'2-digit',month:'short',year:'2-digit'})+" "+d.toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'});
@@ -795,7 +801,7 @@ async function refreshActLogs(){
       if(Array.isArray(a)){
         let seen=new Set(ACT_LOGS.map(x=>x.t+x.m)),n=0,dl=new Set(JSON.parse(ls.getItem('rbDelLogs')||'[]'));
         a.forEach(x=>{if(x&&x.m&&!seen.has(x.t+x.m)&&!dl.has(x.t+x.m)){ACT_LOGS.push(x);n++;}});
-        if(ACT_LOGS.length>100)ACT_LOGS.length=100;
+        trimLogs();
         if(n){ls.setItem('rbActLogs',JSON.stringify(ACT_LOGS));renderActLogs();}
       }
     }
@@ -1097,7 +1103,8 @@ async function applyCloudData(d){
   }
   if(Array.isArray(d.actLogs)&&ls.getItem('rbClearLogs')!=='1'){
     let dl=new Set(JSON.parse(ls.getItem('rbDelLogs')||'[]')),cl=dl.size?d.actLogs.filter(x=>!dl.has(x.t+x.m)):d.actLogs;
-    let newLogStr=JSON.stringify(cl);
+    if(ls.getItem('rbDirty')==='1'){const have=new Set(cl.map(x=>x.t+x.m));cl=cl.concat(ACT_LOGS.filter(x=>!have.has(x.t+x.m)&&!dl.has(x.t+x.m))).sort((a,b)=>logKey(b)-logKey(a)).slice(0,100);}
+let newLogStr=JSON.stringify(cl);
     if(newLogStr!==JSON.stringify(ACT_LOGS)){ACT_LOGS=cl;ls.setItem('rbActLogs',newLogStr);renderActLogs();}
   }
   if(Array.isArray(d.plots)&&d.plots.length){
@@ -1197,7 +1204,7 @@ async function syncCloud(push){
         if(Array.isArray(oldD?.actLogs)&&ls.getItem('rbClearLogs')!=='1'){
           let seen=new Set(ACT_LOGS.map(x=>x.t+x.m)),dl=new Set(JSON.parse(ls.getItem('rbDelLogs')||'[]'));
           oldD.actLogs.forEach(x=>{if(!seen.has(x.t+x.m)&&!dl.has(x.t+x.m))ACT_LOGS.push(x);});
-          if(ACT_LOGS.length>100)ACT_LOGS.length=100;
+          trimLogs();
           ls.setItem('rbActLogs',JSON.stringify(ACT_LOGS));
         }
         if(dirty&&Array.isArray(oldD?.plots)&&oldD.plots.length){
