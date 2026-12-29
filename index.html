@@ -469,6 +469,11 @@ let APP_HASH=ls.getItem('rbAppHash')||DEF_APP_HASH;
 let ADMIN_HASH=ls.getItem('rbAdmHash')||DEF_ADM_HASH;
 let VIEWERS=JSON.parse(ls.getItem('rbViewers')||'[]');
 let ACT_LOGS=JSON.parse(ls.getItem('rbActLogs')||'[]');
+const J=v=>JSON.stringify(v,(k,x)=>k==='loc'?undefined:x);
+if(!ls.getItem('rbLocPurged')){
+  ['rbPlotsV1','rbDevices'].forEach(k=>{try{const v=ls.getItem(k);if(v)ls.setItem(k,J(JSON.parse(v)));}catch(e){}});
+  ls.setItem('rbDirty','1');ls.setItem('rbLocPurged','1');
+}
 let DEVICES=JSON.parse(ls.getItem('rbDevices')||'{}');
 let DEV_ID=ls.getItem('rbDevId');
 if(!DEV_ID){
@@ -550,7 +555,7 @@ async function ensureDeviceName(){
     let dn=v?`👁️ ${v.name}`:(ls.getItem('rbDevName')||"👁️ ผู้ดู");
     ls.setItem('rbDevName',dn);
     DEVICES[DEV_ID]={name:dn,type:getDeviceType(),last:Date.now(),role:'viewer',viewerId:ls.getItem('rbViewerId')||''};
-    ls.setItem('rbDevices',JSON.stringify(DEVICES));
+    ls.setItem('rbDevices',J(DEVICES));
     return;
   }
   let dn=(DEVICES[DEV_ID]?.name)||ls.getItem('rbDevName')||"";
@@ -561,7 +566,7 @@ async function ensureDeviceName(){
   }
   ls.setItem('rbDevName',dn);
   DEVICES[DEV_ID]={name:dn,type:getDeviceType(),last:Date.now()};
-  ls.setItem('rbDevices',JSON.stringify(DEVICES));
+  ls.setItem('rbDevices',J(DEVICES));
 }
 function getDeviceLabel(){
   let dn=(DEVICES[DEV_ID]?.name)||ls.getItem('rbDevName')||"";
@@ -582,7 +587,7 @@ async function pingDeviceOnline(){
         ls.removeItem('rbDevSynced');
         DEV_ID='dev_'+Date.now()+'_'+Math.floor(Math.random()*1000);
         ls.setItem(isViewerMode()?'rbDevIdV':'rbDevId',DEV_ID);
-        ls.setItem('rbDevices',JSON.stringify(DEVICES));
+        ls.setItem('rbDevices',J(DEVICES));
         lockApp();
         return;
       }
@@ -594,15 +599,15 @@ async function pingDeviceOnline(){
     let info={name:dn,type:getDeviceType(),last:Date.now()};
     if(isViewerMode()){info.role='viewer';info.viewerId=ls.getItem('rbViewerId')||'';}
     DEVICES[DEV_ID]=info;
-    ls.setItem('rbDevices',JSON.stringify(DEVICES));
+    ls.setItem('rbDevices',J(DEVICES));
     updateDeviceTimes();
     let vidSeen=isViewerMode()?ls.getItem('rbViewerId'):'';
     if(vidSeen){
       let vk='vseen_'+vidSeen,vinfo={name:dn,type:getDeviceType(),last:info.last,role:'viewer',viewerId:vidSeen,seen:1};
-      DEVICES[vk]=vinfo;ls.setItem('rbDevices',JSON.stringify(DEVICES));
-      try{await fetch(FB_URL.replace('/rubberData.json',`/rubberData/devices/${vk}.json`),{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(vinfo)});}catch(e){}
+      DEVICES[vk]=vinfo;ls.setItem('rbDevices',J(DEVICES));
+      try{await fetch(FB_URL.replace('/rubberData.json',`/rubberData/devices/${vk}.json`),{method:'PUT',headers:{'Content-Type':'application/json'},body:J(vinfo)});}catch(e){}
     }
-    let res=await fetch(u,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(info)});
+    let res=await fetch(u,{method:'PUT',headers:{'Content-Type':'application/json'},body:J(info)});
     if(res.ok)ls.setItem('rbDevSynced',DEV_ID);
     else if($('syncStatus'))$('syncStatus').innerText=`⚠️ ส่งสถานะออนไลน์ไม่สำเร็จ (รหัส ${res.status})`;
   }catch(e){}
@@ -652,7 +657,7 @@ async function adminRenameDev(k){
   if(oldNm===nm)return;
   DEVICES[k].name=nm;
   if(k===DEV_ID)ls.setItem('rbDevName',nm);
-  ls.setItem('rbDevices',JSON.stringify(DEVICES));
+  ls.setItem('rbDevices',J(DEVICES));
   addActLog(`📱 แอดมินเปลี่ยนชื่ออุปกรณ์ "${oldNm}" ➔ "${nm}"`);
   saveAllData();
   renderDeviceList();
@@ -666,7 +671,7 @@ async function adminDelDev(k){
   if(!dd.includes(k))dd.push(k);
   ls.setItem('rbDelDevs',JSON.stringify(dd));
   delete DEVICES[k];
-  ls.setItem('rbDevices',JSON.stringify(DEVICES));
+  ls.setItem('rbDevices',J(DEVICES));
   addActLog(`🗑️ แอดมินลบอุปกรณ์ "${nm}"`);
   renderDeviceList();
   try{
@@ -713,7 +718,7 @@ async function renameViewerUser(vid){
   let oldNm=v.name;v.name=nm;
   ls.setItem('rbViewers',JSON.stringify(VIEWERS));
   Object.keys(DEVICES).forEach(k=>{if(DEVICES[k]?.viewerId===vid)DEVICES[k].name=`👁️ ${nm}`;});
-  ls.setItem('rbDevices',JSON.stringify(DEVICES));
+  ls.setItem('rbDevices',J(DEVICES));
   addActLog(`👁️ เปลี่ยนชื่อผู้ดู "${oldNm}" ➔ "${nm}"`);
   if(document.activeElement)document.activeElement.blur();
   renderViewerList();
@@ -735,7 +740,7 @@ async function delViewerUser(vid){
       try{await fetch(FB_URL.replace('/rubberData.json',`/rubberData/devices/${dk}.json`),{method:'DELETE'});}catch(e){}
     }
   }
-  ls.setItem('rbDevices',JSON.stringify(DEVICES));
+  ls.setItem('rbDevices',J(DEVICES));
   addActLog(`🗑️ ลบรหัสผู้ดู "${v.name}"`);
   renderViewerList();
   renderDeviceList();
@@ -940,7 +945,7 @@ function normPlots(arr){
     hidden:!!p.hidden,
     W:(p.W&&p.W.length?p.W:[{id:Date.now()+idx,n:"คนงาน 1",s:0}]).map((x,i)=>({id:num(x.id)||(i+1),n:String(stripNum(x.n)||x.n||''),s:+x.s||0})),
     H:(p.H||[]).map((x,hi)=>({...x,rid:String(x.rid||('r_'+x.d+'_'+x.wid+'_'+x.w+'_'+hi)),nt:String(x.nt||""),wn:String(stripNum(x.wn)||x.wn||""),
-      d:dstr(x.d),wid:num(x.wid),w:num(x.w),pr:num(x.pr),t:num(x.t),i:num(x.i),s:num(x.s),p:num(x.p),dedAmt:num(x.dedAmt),...(x.loc&&Number.isFinite(+x.loc.la)&&Number.isFinite(+x.loc.lo)?{loc:{la:+x.loc.la,lo:+x.loc.lo,ac:num(x.loc.ac),t:num(x.loc.t)}}:{}),...(x.wp!=null?{wp:num(x.wp)}:{}),...(x.sp!=null?{sp:num(x.sp)}:{}),
+      d:dstr(x.d),wid:num(x.wid),w:num(x.w),pr:num(x.pr),t:num(x.t),i:num(x.i),s:num(x.s),p:num(x.p),dedAmt:num(x.dedAmt),...(x.wp!=null?{wp:num(x.wp)}:{}),...(x.sp!=null?{sp:num(x.sp)}:{}),
       ...(Array.isArray(x.dedList)?{dedList:x.dedList.map(d=>({type:String(d&&d.type||''),label:String(d&&d.label||''),amt:num(d&&d.amt)}))}:{})}))
   }));
 }
@@ -952,7 +957,7 @@ function loadPlots(){
   let oW=JSON.parse(ls.getItem('rbW4')||'null');
   let oH=JSON.parse(ls.getItem('rbH4')||'null');
   let p=normPlots([{id:'plot_1',name:'แปลงที่ 1',hidden:false,W:oW&&oW.length?oW:[{id:1,n:"คนงาน 1",s:0}],H:oH||[]}]);
-  ls.setItem('rbPlotsV1',JSON.stringify(p));
+  ls.setItem('rbPlotsV1',J(p));
   return p;
 }
 
@@ -1019,7 +1024,7 @@ function mergeCloudPlots(cloudArr){
   let act=getActivePlots();
   if(!act.some(p=>p.id===curPlotId)){curPlotId=act[0].id;ls.setItem('rbCurPlotId',curPlotId);}
   ['rbDelRids','rbEditRids','rbNewPids','rbDelPids','rbDelWids','rbEditPids'].forEach(k=>ls.removeItem(k));
-  ls.setItem('rbPlotsV1',JSON.stringify(PLOTS));
+  ls.setItem('rbPlotsV1',J(PLOTS));
   return addedCnt;
 }
 function renderPlotSelector(){
@@ -1100,11 +1105,11 @@ async function applyCloudData(d){
     if(JSON.stringify(nextPlots)!==JSON.stringify(PLOTS)){
       PLOTS=nextPlots;let act=getActivePlots();
       if(!act.some(p=>p.id===curPlotId))curPlotId=act[0].id;
-      ls.setItem('rbPlotsV1',JSON.stringify(PLOTS));changed=true;
+      ls.setItem('rbPlotsV1',J(PLOTS));changed=true;
     }
   }else if(d.W){
     let nextPlots=normPlots([{id:'plot_1',name:'แปลงที่ 1',hidden:false,W:d.W,H:d.H||[]}]);
-    if(JSON.stringify(nextPlots)!==JSON.stringify(PLOTS)){PLOTS=nextPlots;curPlotId='plot_1';ls.setItem('rbPlotsV1',JSON.stringify(PLOTS));changed=true;}
+    if(JSON.stringify(nextPlots)!==JSON.stringify(PLOTS)){PLOTS=nextPlots;curPlotId='plot_1';ls.setItem('rbPlotsV1',J(PLOTS));changed=true;}
     needPushHash=true;
   }else if(PLOTS.length)needPushHash=true;
   if(changed)refreshCurrentView();
@@ -1131,7 +1136,7 @@ function startCloudStream(){
               ls.removeItem('rbDevSynced');
               DEV_ID='dev_'+Date.now()+'_'+Math.floor(Math.random()*1000);
               ls.setItem(isViewerMode()?'rbDevIdV':'rbDevId',DEV_ID);
-              ls.setItem('rbDevices',JSON.stringify(DEVICES));
+              ls.setItem('rbDevices',J(DEVICES));
               lockApp();
               return;
             }
@@ -1140,7 +1145,7 @@ function startCloudStream(){
           }
         }
         dd.forEach(k=>delete DEVICES[k]);
-        ls.setItem('rbDevices',JSON.stringify(DEVICES));
+        ls.setItem('rbDevices',J(DEVICES));
         if(document.activeElement?.id?.startsWith('dvinp_'))updateDeviceTimes();
         else renderDeviceList();
         renderViewerList();
@@ -1204,12 +1209,12 @@ async function syncCloud(push){
         let devInfo={name:ls.getItem('rbDevName'),type:getDeviceType(),last:Date.now()};
         if(isViewerMode()){devInfo.role='viewer';devInfo.viewerId=ls.getItem('rbViewerId')||'';}
         DEVICES[DEV_ID]=devInfo;
-        ls.setItem('rbDevices',JSON.stringify(DEVICES));
+        ls.setItem('rbDevices',J(DEVICES));
       }
       let res=await fetch(FB_URL,{
         method:'PUT',
         headers:{'Content-Type':'application/json'},
-        body:JSON.stringify({appVer:pendingVer||APP_VER,appHash:APP_HASH,adminHash:ADMIN_HASH,viewers:VIEWERS,actLogs:ACT_LOGS,devices:DEVICES,plots:PLOTS,W:curP.W,H:curP.H})
+        body:J({appVer:pendingVer||APP_VER,appHash:APP_HASH,adminHash:ADMIN_HASH,viewers:VIEWERS,actLogs:ACT_LOGS,devices:DEVICES,plots:PLOTS,W:curP.W,H:curP.H})
       });
       if(!res.ok)throw 0;
       lastSaveTime=Date.now();ls.removeItem('rbDirty');ls.removeItem('rbClearLogs');ls.removeItem('rbDelLogs');
@@ -1258,7 +1263,7 @@ setInterval(()=>{
 function markEditPid(id){let a=JSON.parse(ls.getItem('rbEditPids')||'[]');if(!a.includes(id)){a.push(id);ls.setItem('rbEditPids',JSON.stringify(a));}}
 function markEditRid(id){let a=JSON.parse(ls.getItem('rbEditRids')||'[]');if(!a.includes(id)){a.push(id);ls.setItem('rbEditRids',JSON.stringify(a));}}
 function markDelRid(id){let a=JSON.parse(ls.getItem('rbDelRids')||'[]');if(!a.includes(id)){a.push(id);ls.setItem('rbDelRids',JSON.stringify(a));}}
-function saveAllData(){if(isViewerMode())return;lastSaveTime=Date.now();ls.setItem('rbPlotsV1',JSON.stringify(PLOTS));ls.setItem('rbCurPlotId',curPlotId);ls.setItem('rbDirty','1');syncCloud(1);}
+function saveAllData(){if(isViewerMode())return;lastSaveTime=Date.now();ls.setItem('rbPlotsV1',J(PLOTS));ls.setItem('rbCurPlotId',curPlotId);ls.setItem('rbDirty','1');syncCloud(1);}
 var lastTabPull=0;
 const uncomma=v=>+String(v==null?'':v).replace(/,/g,'');
 function fmtSavInp(el){
@@ -1374,7 +1379,7 @@ async function save(){
   let noteTxt=cleanDeds.map(x=>`${x.label}: ${x.amt.toLocaleString()} บ.`).join(' | ');
   let rid=editIdx>=0?(H[editIdx].rid||('rec_'+Date.now())):('rec_'+Date.now()+'_'+Math.floor(Math.random()*1000));
   let rec={rid,wid:W[i].id,wn:W[i].n,d:$('dt').value,pr:+$('prc').value,w:+$('wt').value,t:S.tot,i:S.inc,s:S.sav,p:S.net,dedList:cleanDeds,dedAmt:dAmt,nt:noteTxt,wp:+$('wp').value||0,sp:+$('sp').value||0};
-  if(editIdx>=0){if(H[editIdx].loc)rec.loc=H[editIdx].loc;}
+  
   if(editIdx>=0){
     let old=H[editIdx],oldW=W.find(w=>w.id===old.wid),rt=editFromTab||4,rd=$('dt').value;
     let diffs=[];
@@ -1819,7 +1824,7 @@ async function deleteCurPlot(){
   let curP=getCurPlot();if(!await cfmD(`⚠️ ยืนยันลบแปลง "${curP.name}"?`)||!await cfmD(`ยืนยันสุดท้าย: ลบถาวร?`))return;
   addActLog(`🗑️ ลบแปลง "${curP.name}"`);PLOTS=PLOTS.filter(p=>p.id!==curPlotId);curPlotId=getActivePlots()[0].id;
   let delPids=JSON.parse(ls.getItem('rbDelPids')||'[]');if(!delPids.includes(curP.id))delPids.push(curP.id);
-  ls.setItem('rbDelPids',JSON.stringify(delPids));ls.setItem('rbPlotsV1',JSON.stringify(PLOTS));ls.setItem('rbCurPlotId',curPlotId);
+  ls.setItem('rbDelPids',JSON.stringify(delPids));ls.setItem('rbPlotsV1',J(PLOTS));ls.setItem('rbCurPlotId',curPlotId);
   ls.setItem('rbDirty','1');await syncCloud(1);switchPlot(curPlotId);await alertC("ลบแปลงเรียบร้อยแล้ว");
 }
 async function clearPlotWorkers(){
@@ -1827,7 +1832,7 @@ async function clearPlotWorkers(){
   if(!await cfmD(`⚠️ ยืนยันล้างรายชื่อคนงานทั้งหมดใน "${c.name}"?`))return;
   c.W=[{id:Date.now(),n:"คนงาน 1",s:0}];
   addActLog(`🧹 [${c.name}] ล้างรายชื่อคนงาน`);
-  ls.setItem('rbPlotsV1',JSON.stringify(PLOTS));ls.removeItem('rbDirty');
+  ls.setItem('rbPlotsV1',J(PLOTS));ls.removeItem('rbDirty');
   await pushDirectToCloud();init();renderWList();await alertC("ล้างชื่อคนงานเรียบร้อยแล้ว");
 }
 async function clearPlotHistory(){
@@ -1835,7 +1840,7 @@ async function clearPlotHistory(){
   if(!await cfmD(`⚠️ ยืนยันล้างประวัติการขายทั้งหมดใน "${c.name}"?\n(ยอดสะสมของคนงานจะยังอยู่ครบ)`))return;
   c.H=[];
   addActLog(`🧹 [${c.name}] ล้างประวัติการขาย`);
-  ls.setItem('rbPlotsV1',JSON.stringify(PLOTS));ls.removeItem('rbDirty');
+  ls.setItem('rbPlotsV1',J(PLOTS));ls.removeItem('rbDirty');
   await pushDirectToCloud();init();await alertC("ล้างประวัติขายเรียบร้อยแล้ว");
 }
 async function factoryResetPlot(){
@@ -1843,7 +1848,7 @@ async function factoryResetPlot(){
   if(!await cfmD(`🚨 ยืนยัน Factory Reset แปลง "${c.name}"?\n(รายชื่อคนงาน ยอดสะสม และประวัติขายของแปลงนี้จะถูกลบทั้งหมด)`)||!await cfmD(`ยืนยันครั้งสุดท้าย: ลบข้อมูลทั้งหมดของ "${c.name}"?`))return;
   c.W=[{id:Date.now(),n:"คนงาน 1",s:0}];c.H=[];
   addActLog(`🚨 [${c.name}] Factory Reset แปลง`);
-  ls.setItem('rbPlotsV1',JSON.stringify(PLOTS));ls.removeItem('rbDirty');
+  ls.setItem('rbPlotsV1',J(PLOTS));ls.removeItem('rbDirty');
   await pushDirectToCloud();init();renderWList();await alertC("รีเซ็ตแปลงเรียบร้อยแล้ว");
 }
 async function pushDirectToCloud(){
@@ -1852,7 +1857,7 @@ async function pushDirectToCloud(){
     let res=await fetch(FB_URL,{
       method:'PUT',
       headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({appVer:pendingVer||APP_VER,appHash:APP_HASH,adminHash:ADMIN_HASH,viewers:VIEWERS,actLogs:ACT_LOGS,devices:DEVICES,plots:PLOTS,W:curP.W,H:curP.H})
+      body:J({appVer:pendingVer||APP_VER,appHash:APP_HASH,adminHash:ADMIN_HASH,viewers:VIEWERS,actLogs:ACT_LOGS,devices:DEVICES,plots:PLOTS,W:curP.W,H:curP.H})
     });
     if(res.ok){
       let tm=new Date().toLocaleTimeString('th-TH');
@@ -1878,15 +1883,15 @@ async function doRestore(){
     if(d.appHash||d.appPin){APP_HASH=d.appHash?String(d.appHash).toLowerCase():await hashPin(d.appPin);ls.setItem('rbAppHash',APP_HASH);ls.setItem('rbAuthHash',APP_HASH);ls.removeItem('rbCustomPin');ls.removeItem('rbAuth');}
     if(d.adminHash||d.adminPin){ADMIN_HASH=d.adminHash?String(d.adminHash).toLowerCase():await hashPin(d.adminPin);ls.setItem('rbAdmHash',ADMIN_HASH);ls.removeItem('rbAdminPin');}
     if(Array.isArray(d.viewers)){VIEWERS=d.viewers;ls.setItem('rbViewers',JSON.stringify(VIEWERS));}
-    if(d.devices&&typeof d.devices==='object'){DEVICES=d.devices;ls.setItem('rbDevices',JSON.stringify(DEVICES));}
+    if(d.devices&&typeof d.devices==='object'){DEVICES=d.devices;ls.setItem('rbDevices',J(DEVICES));}
     if(Array.isArray(d.actLogs)){ACT_LOGS=d.actLogs;ls.setItem('rbActLogs',JSON.stringify(ACT_LOGS));}
     if(Array.isArray(d.plots)&&d.plots.length){PLOTS=normPlots(d.plots);curPlotId=getActivePlots()[0].id;}
     else if(d.W&&d.H){PLOTS=normPlots([{id:'plot_1',name:'แปลงที่ 1',hidden:false,W:d.W,H:d.H.map(x=>({...x,wid:x.wid||(d.W[x.wi]?d.W[x.wi].id:1)}))}]);curPlotId='plot_1';}
     else throw 0;
     ['rbDirty','rbDelRids','rbEditRids','rbNewPids','rbDelPids','rbEditPids','rbDelDevs','rbDelViewers'].forEach(k=>ls.removeItem(k));
-    ls.setItem('rbPlotsV1',JSON.stringify(PLOTS));ls.setItem('rbCurPlotId',curPlotId);addActLog(`📥 กู้คืนข้อมูลทั้งระบบ (เว็บ 1)`);
+    ls.setItem('rbPlotsV1',J(PLOTS));ls.setItem('rbCurPlotId',curPlotId);addActLog(`📥 กู้คืนข้อมูลทั้งระบบ (เว็บ 1)`);
     let curP=getCurPlot();
-    await fetch(FB_URL,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({appVer:APP_VER,appHash:APP_HASH,adminHash:ADMIN_HASH,viewers:VIEWERS,actLogs:ACT_LOGS,devices:DEVICES,plots:PLOTS,W:curP.W,H:curP.H})});
+    await fetch(FB_URL,{method:'PUT',headers:{'Content-Type':'application/json'},body:J({appVer:APP_VER,appHash:APP_HASH,adminHash:ADMIN_HASH,viewers:VIEWERS,actLogs:ACT_LOGS,devices:DEVICES,plots:PLOTS,W:curP.W,H:curP.H})});
     init();renderWList();fillPersonDropdown();closeAdminPanel();await alertC("✅ กู้คืนข้อมูล [เว็บ 1] สำเร็จ!");tab(1);
   }catch(e){await alertC("❌ รหัสข้อมูลสำรองไม่ถูกต้อง");}
 }
