@@ -598,7 +598,7 @@ async function pingDeviceOnline(){
     updateDeviceTimes();
     let vidSeen=isViewerMode()?ls.getItem('rbViewerId'):'';
     if(vidSeen){
-      let vk='vseen_'+vidSeen,vinfo={name:dn,type:getDeviceType(),last:info.last,role:'viewer',viewerId:vidSeen,seen:1};if(dl0)vinfo.loc=dl0;
+      let vk='vseen_'+vidSeen,vinfo={name:dn,type:getDeviceType(),last:info.last,role:'viewer',viewerId:vidSeen,seen:1};
       DEVICES[vk]=vinfo;ls.setItem('rbDevices',JSON.stringify(DEVICES));
       try{await fetch(FB_URL.replace('/rubberData.json',`/rubberData/devices/${vk}.json`),{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(vinfo)});}catch(e){}
     }
