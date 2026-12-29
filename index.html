@@ -291,14 +291,6 @@ th{background:#e8f5e9;text-align:center}
 <button type="button" class="bk" style="font-size:13px" onclick="clearActLogs()">🗑️ ล้างประวัติการแก้ไข</button>
 </div>
 <div class="admin-sec">
-<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
-<h3 style="margin:0">📍 พิกัดตอนจดบันทึก</h3>
-<button type="button" class="bb" style="width:auto;margin:0;padding:4px 10px;font-size:13px" onclick="renderLocList(true)">🔄 รีเฟรช</button>
-</div>
-<div id="locListBox" class="log-list"></div>
-<button type="button" class="bk" style="font-size:13px" onclick="clearAllLoc()">🗑️ ล้างพิกัดทั้งหมด</button>
-</div>
-<div class="admin-sec">
 <h3>🚀 อัปเดตทุกเครื่อง</h3>
 <button type="button" class="bo" style="font-size:14px;margin-top:0" onclick="forceUpdateAll()">📢 บังคับรีเฟรชทุกเครื่อง</button>
 <div style="font-size:12px;color:#546e7a;margin-top:6px">* กดหลังอัปไฟล์ขึ้นโฮสต์แล้ว</div>
@@ -577,7 +569,6 @@ function getDeviceLabel(){
   return dn?`${dt} [${dn}]`:dt;
 }
 async function pingDeviceOnline(){
-  if(!LOC||Date.now()-LOC.t>300000)warmLoc();
   let dn=(DEVICES[DEV_ID]?.name)||ls.getItem('rbDevName');
   if(!dn||!navigator.onLine)return;
   let u=FB_URL.replace('/rubberData.json',`/rubberData/devices/${DEV_ID}.json`);
@@ -601,7 +592,6 @@ async function pingDeviceOnline(){
       }
     }
     let info={name:dn,type:getDeviceType(),last:Date.now()};
-    let dl0=devLoc()||DEVICES[DEV_ID]?.loc;if(dl0)info.loc=dl0;
     if(isViewerMode()){info.role='viewer';info.viewerId=ls.getItem('rbViewerId')||'';}
     DEVICES[DEV_ID]=info;
     ls.setItem('rbDevices',JSON.stringify(DEVICES));
@@ -648,10 +638,9 @@ function renderDeviceList(){
     let d=DEVICES[k];
     let isMe=k===DEV_ID;
     let lastTxt=formatLastSeen(d.last,now);
-    let locTxt=(d.loc&&isFinite(+d.loc.la)&&isFinite(+d.loc.lo))?`<div style="font-size:11px;margin-top:2px">📍 <a href="https://www.google.com/maps?q=${+d.loc.la},${+d.loc.lo}" target="_blank" rel="noopener noreferrer" style="color:#1565c0;font-weight:bold">ดูตำแหน่งบนแผนที่</a> <span style="color:#78909c">±${+d.loc.ac||'?'} ม.</span></div>`:'';
     let roleTag=d.role==='viewer'?`<span style="color:#1565c0;font-weight:bold"> [ผู้ดู]</span>`:'';
     let delBtn=isMe?'':`<button type="button" class="br" style="width:auto;margin:0;padding:6px 8px;font-size:13px" onclick="adminDelDev(${jsArg(k)})">🗑️</button>`;
-    return`<div style="border:1px solid #cfd8dc;padding:8px;border-radius:6px;margin-bottom:6px;background:#fafafa"><div style="font-size:12px;color:#37474f;margin-bottom:4px"><b>${esc(d.type)}</b>${roleTag}<span style="color:#2e7d32;font-weight:bold">${isMe?' (เครื่องนี้)':''}</span><div id="dvtime_${esc(k)}" style="font-size:11px;color:#78909c">ใช้งานล่าสุด: ${lastTxt}</div>${locTxt}</div><div style="display:flex;gap:4px"><input type="text" id="dvinp_${esc(k)}" value="${esc(d.name||'')}" style="font-size:15px;padding:6px 8px"><button type="button" class="bg" style="width:auto;margin:0;padding:6px 10px;font-size:13px;white-space:nowrap" onclick="adminRenameDev(${jsArg(k)})">💾 บันทึก</button>${delBtn}</div></div>`;
+    return`<div style="border:1px solid #cfd8dc;padding:8px;border-radius:6px;margin-bottom:6px;background:#fafafa"><div style="font-size:12px;color:#37474f;margin-bottom:4px"><b>${esc(d.type)}</b>${roleTag}<span style="color:#2e7d32;font-weight:bold">${isMe?' (เครื่องนี้)':''}</span><div id="dvtime_${esc(k)}" style="font-size:11px;color:#78909c">ใช้งานล่าสุด: ${lastTxt}</div></div><div style="display:flex;gap:4px"><input type="text" id="dvinp_${esc(k)}" value="${esc(d.name||'')}" style="font-size:15px;padding:6px 8px"><button type="button" class="bg" style="width:auto;margin:0;padding:6px 10px;font-size:13px;white-space:nowrap" onclick="adminRenameDev(${jsArg(k)})">💾 บันทึก</button>${delBtn}</div></div>`;
   }).join('')+(keys.length>devShow?`<button type="button" class="bk" style="font-size:13px" onclick="devShow+=15;renderDeviceList()">ดูเพิ่ม (อีก ${keys.length-devShow})</button>`:'');
 }
 async function adminRenameDev(k){
@@ -695,7 +684,7 @@ function renderViewerList(){
     return;
   }
   let nowV=Date.now();
-  box.innerHTML=VIEWERS.map(v=>{let lastV=0,locD=null;Object.values(DEVICES).forEach(d=>{if(!d||d.viewerId!==v.id)return;if((d.last||0)>lastV)lastV=d.last;if(d.loc&&isFinite(+d.loc.la)&&isFinite(+d.loc.lo)&&(!locD||(d.last||0)>=(locD.last||0)))locD=d;});let locV=locD?`<div style="font-size:11px;margin-top:2px">📍 <a href="https://www.google.com/maps?q=${+locD.loc.la},${+locD.loc.lo}" target="_blank" rel="noopener noreferrer" style="color:#1565c0;font-weight:bold">ดูตำแหน่งบนแผนที่</a> <span style="color:#78909c">±${+locD.loc.ac||'?'} ม.</span></div>`:'';let lastTxt=lastV?formatLastSeen(lastV,nowV):'ยังไม่เคยเข้าใช้งาน';return `<div style="padding:8px;border:1px solid #90caf9;background:#e3f2fd;border-radius:6px;margin-bottom:6px"><div style="display:flex;gap:4px;align-items:center"><input type="text" id="vwinp_${esc(v.id)}" value="${esc(v.name)}" style="font-size:15px;padding:6px 8px"><button type="button" class="bg" style="width:auto;margin:0;padding:6px 10px;font-size:13px;white-space:nowrap" onclick="renameViewerUser(${jsArg(v.id)})">💾 บันทึก</button><button type="button" class="br" style="width:auto;margin:0;padding:6px 8px;font-size:13px" onclick="delViewerUser(${jsArg(v.id)})">🗑️</button></div><div style="font-size:11px;color:#546e7a;margin-top:4px">👁️ ใช้งานล่าสุด: ${lastTxt}</div>${locV}</div>`;}).join('');
+  box.innerHTML=VIEWERS.map(v=>{let lastV=0;Object.values(DEVICES).forEach(d=>{if(!d||d.viewerId!==v.id)return;if((d.last||0)>lastV)lastV=d.last;});let lastTxt=lastV?formatLastSeen(lastV,nowV):'ยังไม่เคยเข้าใช้งาน';return `<div style="padding:8px;border:1px solid #90caf9;background:#e3f2fd;border-radius:6px;margin-bottom:6px"><div style="display:flex;gap:4px;align-items:center"><input type="text" id="vwinp_${esc(v.id)}" value="${esc(v.name)}" style="font-size:15px;padding:6px 8px"><button type="button" class="bg" style="width:auto;margin:0;padding:6px 10px;font-size:13px;white-space:nowrap" onclick="renameViewerUser(${jsArg(v.id)})">💾 บันทึก</button><button type="button" class="br" style="width:auto;margin:0;padding:6px 8px;font-size:13px" onclick="delViewerUser(${jsArg(v.id)})">🗑️</button></div><div style="font-size:11px;color:#546e7a;margin-top:4px">👁️ ใช้งานล่าสุด: ${lastTxt}</div></div>`;}).join('');
 }
 
 async function addViewerUser(){
@@ -787,12 +776,12 @@ let actLogBusy=false;
 async function refreshActLogs(){
   if(!$('actLogBox'))return;
   /* 1) แสดงจากข้อมูลในเครื่องทันที ไม่รอเน็ต */
-  renderActLogs();renderDeviceList();renderViewerList();renderLocList(true);
+  renderActLogs();renderDeviceList();renderViewerList();
   if(actLogBusy||!navigator.onLine)return;
   actLogBusy=true;
   try{
     /* ถ้ามีข้อมูลค้างส่ง ให้ส่งขึ้นเบื้องหลัง ไม่รอ */
-    if(!isViewerMode()&&ls.getItem('rbDirty')==='1')syncCloud(1).then(()=>{renderActLogs();renderLocList();});
+    if(!isViewerMode()&&ls.getItem('rbDirty')==='1')syncCloud(1).then(()=>{renderActLogs();});
     /* 2) ดึงเฉพาะก้อนประวัติ (เล็กมาก) แทนการโหลดฐานข้อมูลทั้งหมด */
     let r=await fetch(FB_URL.replace('/rubberData.json','/rubberData/actLogs.json'));
     if(r.ok&&ls.getItem('rbClearLogs')!=='1'){
@@ -1213,7 +1202,6 @@ async function syncCloud(push){
       let curP=getCurPlot();
       if(ls.getItem('rbDevName')){
         let devInfo={name:ls.getItem('rbDevName'),type:getDeviceType(),last:Date.now()};
-        let dl1=devLoc()||DEVICES[DEV_ID]?.loc;if(dl1)devInfo.loc=dl1;
         if(isViewerMode()){devInfo.role='viewer';devInfo.viewerId=ls.getItem('rbViewerId')||'';}
         DEVICES[DEV_ID]=devInfo;
         ls.setItem('rbDevices',JSON.stringify(DEVICES));
@@ -1271,7 +1259,6 @@ function markEditPid(id){let a=JSON.parse(ls.getItem('rbEditPids')||'[]');if(!a.
 function markEditRid(id){let a=JSON.parse(ls.getItem('rbEditRids')||'[]');if(!a.includes(id)){a.push(id);ls.setItem('rbEditRids',JSON.stringify(a));}}
 function markDelRid(id){let a=JSON.parse(ls.getItem('rbDelRids')||'[]');if(!a.includes(id)){a.push(id);ls.setItem('rbDelRids',JSON.stringify(a));}}
 function saveAllData(){if(isViewerMode())return;lastSaveTime=Date.now();ls.setItem('rbPlotsV1',JSON.stringify(PLOTS));ls.setItem('rbCurPlotId',curPlotId);ls.setItem('rbDirty','1');syncCloud(1);}
-/* ===== พิกัดตอนจดบันทึก (เก็บเงียบๆ ไม่รอ ไม่ทำให้แอปช้า) ===== */
 var lastTabPull=0;
 const uncomma=v=>+String(v==null?'':v).replace(/,/g,'');
 function fmtSavInp(el){
@@ -1283,46 +1270,6 @@ function fmtSavInp(el){
   el.value=ip.replace(/\B(?=(\d{3})+(?!\d))/g,',')+dec;
   let n=0,i=0;for(;i<el.value.length&&n<keep;i++){if(/[\d.]/.test(el.value[i]))n++;}
   try{el.setSelectionRange(i,i);}catch(e){}
-}
-let LOC=null,locShow=20;
-function warmLoc(){
-  if(!navigator.geolocation)return;
-  try{navigator.geolocation.getCurrentPosition(p=>{LOC={la:+p.coords.latitude.toFixed(5),lo:+p.coords.longitude.toFixed(5),ac:Math.round(p.coords.accuracy||0),t:Date.now()};},()=>{},{enableHighAccuracy:false,maximumAge:120000,timeout:8000});}catch(e){}
-}
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)warmLoc();});
-function devLoc(){return(LOC&&Date.now()-LOC.t<1800000)?{la:LOC.la,lo:LOC.lo,ac:LOC.ac,t:LOC.t}:undefined;}
-async function delLoc(rid){
-  let h=null,pn='';PLOTS.forEach(p=>p.H.forEach(x=>{if(x.rid===rid){h=x;pn=p.name;}}));
-  if(!h||!h.loc)return;
-  if(!await cfmD(`ลบพิกัดของรายการนี้?\n\n📅 ${fmtThaiDate(h.d,false)} • ${h.wn}\n🌳 ${pn} • ±${h.loc.ac||'?'} ม.\n\n(ข้อมูลการขายยังอยู่ครบ)`))return;
-  delete h.loc;markEditRid(rid);
-  saveAllData();renderLocList();
-}
-async function clearAllLoc(){
-  let hs=[];PLOTS.forEach(p=>p.H.forEach(x=>{if(x.loc)hs.push(x);}));
-  if(!hs.length)return await alertC("ไม่มีพิกัดให้ล้าง");
-  if(!await cfmD(`⚠️ ล้างพิกัดทั้งหมด ${hs.length} รายการ?\n(ข้อมูลการขายยังอยู่ครบ ล้างแล้วกู้คืนไม่ได้)`))return;
-  let a=JSON.parse(ls.getItem('rbEditRids')||'[]'),st=new Set(a);
-  hs.forEach(x=>{delete x.loc;if(!st.has(x.rid)){st.add(x.rid);a.push(x.rid);}});
-  ls.setItem('rbEditRids',JSON.stringify(a));
-  saveAllData();renderLocList(true);
-}
-const LOC_MAX=1000;
-function pruneLoc(){
-  let all=[];
-  PLOTS.forEach(p=>p.H.forEach(h=>{if(h.loc)all.push(h);}));
-  if(all.length<=LOC_MAX)return;
-  all.sort((a,b)=>(b.loc.t||0)-(a.loc.t||0));
-  all.slice(LOC_MAX).forEach(h=>{delete h.loc;markEditRid(h.rid);});
-}
-function renderLocList(reset){
-  let box=$('locListBox');if(!box)return;
-  if(reset)locShow=20;
-  let all=[];
-  PLOTS.forEach(p=>p.H.forEach(h=>{if(h.loc)all.push({pn:p.name,h});}));
-  all.sort((a,b)=>(b.h.d||'').localeCompare(a.h.d||'')||String(b.h.rid).localeCompare(String(a.h.rid)));
-  if(!all.length){box.innerHTML='<p style="color:#78909c;text-align:center;margin:10px 0">ยังไม่มีรายการที่มีพิกัด</p>';return;}
-  box.innerHTML=all.slice(0,locShow).map(({pn,h})=>`<div class="row" style="font-size:13px"><span>${fmtThaiDate(h.d,true)} • <b>${esc(h.wn)}</b><br><small style="color:#607d8b">${esc(pn)} • ±${h.loc.ac||'?'} ม.</small></span><span style="display:flex;gap:6px;align-items:center;white-space:nowrap"><a href="https://www.google.com/maps?q=${h.loc.la},${h.loc.lo}" target="_blank" rel="noopener noreferrer" style="white-space:nowrap;color:#1565c0;font-weight:bold">🗺️ แผนที่</a><button type="button" class="br" style="width:auto;margin:0;padding:3px 7px;font-size:12px" onclick="delLoc(${jsArg(h.rid)})">🗑️</button></span></div>`).join('')+(all.length>locShow?`<button type="button" class="bk" style="font-size:13px" onclick="locShow+=20;renderLocList()">ดูเพิ่ม (อีก ${all.length-locShow})</button>`:'')+`<div style="font-size:12px;color:#546e7a;margin-top:6px">มีพิกัด ${all.length} รายการ (เก็บล่าสุดสูงสุด ${LOC_MAX.toLocaleString()})</div>`;
 }
 const fmt2=n=>Number(n||0).toLocaleString('th-TH',{minimumFractionDigits:2,maximumFractionDigits:2});
 function fmtThaiDate(str,short){let[y,m,d]=str.split('-');if(!d)return str;let be=Number(y)+543;return`${Number(d)} ${short?M[m-1]:MF[m-1]} ${short?String(be).slice(-2):be}`;}
@@ -1428,8 +1375,6 @@ async function save(){
   let rid=editIdx>=0?(H[editIdx].rid||('rec_'+Date.now())):('rec_'+Date.now()+'_'+Math.floor(Math.random()*1000));
   let rec={rid,wid:W[i].id,wn:W[i].n,d:$('dt').value,pr:+$('prc').value,w:+$('wt').value,t:S.tot,i:S.inc,s:S.sav,p:S.net,dedList:cleanDeds,dedAmt:dAmt,nt:noteTxt,wp:+$('wp').value||0,sp:+$('sp').value||0};
   if(editIdx>=0){if(H[editIdx].loc)rec.loc=H[editIdx].loc;}
-  else if(LOC&&Date.now()-LOC.t<7200000)rec.loc={la:LOC.la,lo:LOC.lo,ac:LOC.ac,t:LOC.t};
-  warmLoc();
   if(editIdx>=0){
     let old=H[editIdx],oldW=W.find(w=>w.id===old.wid),rt=editFromTab||4,rd=$('dt').value;
     let diffs=[];
@@ -1448,7 +1393,7 @@ async function save(){
     showIosAlert(`บันทึกการแก้ไขของ ${rec.wn} แล้ว!`,()=>{cancelEdit();tab(rt);if(rt===5)showDayDetail(rd);});
     return;
   }
-  W[i].s=S.newS;H.push(rec);pruneLoc();
+  W[i].s=S.newS;H.push(rec);
   let logExtra=noteTxt?`, ${noteTxt}`:"";
   addActLog(`📝 [${pName}] จดขายยาง ${fmtThaiDate(rec.d,true)} ของ ${rec.wn} (นน. ${rec.w.toLocaleString()} กก., ราคา ${rec.pr} บ., สะสม ${rec.s.toLocaleString()} บ.${logExtra}, สุทธิ ${rec.p.toLocaleString()} บาท)`);
   saveAllData();
@@ -1496,7 +1441,6 @@ function tab(n){
   if(n==4){fillPersonDropdown();fillYears();renderPerson();}
   if(n==5){fillYears();renderDaily();}
   if(n==6)initSlipPage();
-  if(n==1)warmLoc();
 }
 const ovF=n=>(Math.round((+n||0)*100)/100).toLocaleString('th-TH',{maximumFractionDigits:2});
 const ovK=v=>v>=1000?Math.round(v/1000)+'k':String(Math.round(v));
@@ -1950,7 +1894,7 @@ async function doRestore(){
 if(isSessionValid()){(async()=>{
   useRoleDevId();
   await ensureDeviceName();$('loginBox').classList.add('hide');$('appMain').classList.remove('hide');
-  applyRoleUI();init();syncCloud(0);pingDeviceOnline();warmLoc();
+  applyRoleUI();init();syncCloud(0);pingDeviceOnline();
   if(!isViewerMode()&&ls.getItem('rbAdminOpen')==='1')showAdminPanel();
   if(isViewerMode())tab(5);
 })();}else{updatePinLockUI();}
