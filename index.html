@@ -1957,6 +1957,7 @@ if(isSessionValid()){(async()=>{
 </script>
 <style>
 #kp{position:fixed;left:50%;bottom:0;transform:translateX(-50%);width:min(420px,100%);box-sizing:border-box;z-index:200000;display:none;grid-template-columns:repeat(3,1fr);gap:7px;padding:8px 8px calc(8px + env(safe-area-inset-bottom,0px));background:#d1d5db;border-radius:12px 12px 0 0;user-select:none;-webkit-user-select:none;touch-action:none}
+#kp .grip{grid-column:1/-1;height:28px;cursor:move;text-align:center;line-height:24px;font-size:14px;color:#4b5563}
 #kp button{all:unset;box-sizing:border-box;height:54px;text-align:center;font-size:26px;background:#fff;color:#000;border-radius:6px;box-shadow:0 1px 0 #898a8d}
 #kp button:active{background:#b3b8c1}
 #kp .done{grid-column:1/-1;height:44px;font-size:18px;background:#007aff;color:#fff}
@@ -1968,7 +1969,21 @@ if(isSessionValid()){(async()=>{
   if(!isPad)return;
   const pad=document.createElement('div');pad.id='kp';
   pad.innerHTML=['1','2','3','4','5','6','7','8','9','.','0','⌫','เสร็จ'].map(k=>`<button type="button" data-k="${k}"${k==='เสร็จ'?' class="done"':''}>${k}</button>`).join('');
+  pad.insertAdjacentHTML('afterbegin','<div class="grip">━━ ลากเพื่อย้าย ━━</div>');
   document.body.appendChild(pad);
+  const grip=pad.firstChild;
+  let pos=null,off=null;
+  try{pos=JSON.parse(localStorage.getItem('kpPos'));}catch(e){}
+  function place(){
+    if(!pos)return;
+    const x=Math.max(0,Math.min(pos.x,innerWidth-pad.offsetWidth)),y=Math.max(0,Math.min(pos.y,innerHeight-pad.offsetHeight));
+    Object.assign(pad.style,{left:x+'px',top:y+'px',bottom:'auto',transform:'none',borderRadius:'12px'});
+    document.body.style.paddingBottom='';
+  }
+  grip.addEventListener('pointerdown',e=>{const r=pad.getBoundingClientRect();off={x:e.clientX-r.left,y:e.clientY-r.top};grip.setPointerCapture(e.pointerId);});
+  grip.addEventListener('pointermove',e=>{if(!off)return;pos={x:e.clientX-off.x,y:e.clientY-off.y};place();});
+  ['pointerup','pointercancel'].forEach(t=>grip.addEventListener(t,()=>{off=null;try{localStorage.setItem('kpPos',JSON.stringify(pos));}catch(e){}}));
+  addEventListener('resize',()=>{if(cur)place();});
   let cur=null,changed=false;
   function prep(el){
     if(!el||el.tagName!=='INPUT')return;
@@ -1993,6 +2008,7 @@ if(isSessionValid()){(async()=>{
     pad.querySelector('[data-k="."]').style.visibility=el.dataset.kp==='decimal'?'visible':'hidden';
     pad.style.display='grid';
     document.body.style.paddingBottom=pad.offsetHeight+'px';
+    place();
     setTimeout(()=>el.scrollIntoView({block:'center',behavior:'smooth'}),50);
   });
   let down=null;
