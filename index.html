@@ -65,6 +65,16 @@ th{background:#e8f5e9;text-align:center}
 .slip-line{display:flex;justify-content:space-between;padding:5px 0;font-size:15px}
 .slip-net{font-weight:bold;font-size:16px;padding-top:8px}
 .slip-note{border:1px solid #999;min-height:110px;flex:1;padding:8px;margin-top:12px;font-size:14px;color:#444}
+.slip-w .slip-hdr{background:#234a31}
+.slip-w .slip-line{align-items:center;border-bottom:1px solid #e3e9e5}
+.slip-w .slip-line span:first-child{color:#52635a}
+.slip-w .slip-line span:last-child{font-weight:600;font-variant-numeric:tabular-nums}
+.slip-w .slip-line.slip-ded span{color:#a63a24}
+.slip-w .slip-line.slip-net{background:#e8f2eb;border:0;border-radius:12px;margin-top:10px;padding:8px 14px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.slip-w .slip-line.slip-net span{color:#1d5232;font-weight:bold}
+.slip-w .slip-line.slip-net span:last-child{font-size:1.4em}
+.slip-w .slip-line.slip-cum{border:0}
+.slip-w .slip-note{border:1.5px dashed #a9b8ae;border-radius:12px;color:#5d6d63}
 .sum-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-bottom:12px}
 .sum-box{border:1px solid #a5d6a7;background:#f1f8e9;padding:8px 10px;border-radius:8px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .sum-box span{display:block;font-size:12px;color:#33691e}
@@ -1777,11 +1787,11 @@ function renderSlipPreview(){
       let yrBE=Number(c.d.slice(0,4))+543;
       let dedLines="";
       if(Array.isArray(c.dedList)&&c.dedList.length){
-        dedLines=c.dedList.map(d=>`<div class="slip-line" style="color:#c62828"><span>${esc(d.label)}</span><span>-${fmt2(d.amt)}</span></div>`).join('');
+        dedLines=c.dedList.map(d=>`<div class="slip-line slip-ded"><span>${esc(d.label)}</span><span>-${fmt2(d.amt)}</span></div>`).join('');
       }else if(+c.dedAmt>0){
-        dedLines=`<div class="slip-line" style="color:#c62828"><span>${esc(c.dedLabel||'หักอื่นๆ')}</span><span>-${fmt2(c.dedAmt)}</span></div>`;
+        dedLines=`<div class="slip-line slip-ded"><span>${esc(c.dedLabel||'หักอื่นๆ')}</span><span>-${fmt2(c.dedAmt)}</span></div>`;
       }
-      let card=`<div class="slip-card"><div class="slip-hdr">ใบจ่ายเงินขายขี้ยางก้อน</div><div class="slip-body">${plotHtml}<div class="slip-sub">${fmtThaiDate(c.d,false)}</div><div class="slip-name">${esc(c.name)}</div><div class="slip-line"><span>น้ำหนัก (กก.)</span><span>${c.w.toLocaleString()}</span></div><div class="slip-line"><span>ราคา (บาท/กก.)</span><span>${fmt2(c.pr)}</span></div><div class="slip-line"><span>ยอดขาย (บาท)</span><span>${fmt2(c.t)}</span></div><div class="slip-line"><span>ส่วนแบ่ง ${wPct}%</span><span>${fmt2(c.i)}</span></div><div class="slip-line"><span>หักสะสม ${sPct}%</span><span>${fmt2(c.s)}</span></div>${dedLines}<div class="slip-line slip-net"><span>จ่ายสุทธิ (บาท)</span><span>${fmt2(c.p)}</span></div><div class="slip-line" style="margin-top:6px"><span>สะสมปี ${yrBE} ถึงครั้งนี้</span><span>${fmt2(c.cumSav)}</span></div><div class="slip-note">${esc(c.nt||'อื่น ๆ / หมายเหตุ')}</div></div></div>`;
+      let card=`<div class="slip-card slip-w"><div class="slip-hdr">ใบจ่ายเงินขายขี้ยางก้อน</div><div class="slip-body">${plotHtml}<div class="slip-sub">${fmtThaiDate(c.d,false)}</div><div class="slip-name">${esc(c.name)}</div><div class="slip-line"><span>น้ำหนัก (กก.)</span><span>${c.w.toLocaleString()}</span></div><div class="slip-line"><span>ราคา (บาท/กก.)</span><span>${fmt2(c.pr)}</span></div><div class="slip-line"><span>ยอดขาย (บาท)</span><span>${fmt2(c.t)}</span></div><div class="slip-line"><span>ส่วนแบ่ง ${wPct}%</span><span>${fmt2(c.i)}</span></div><div class="slip-line${+c.s>0?' slip-ded':''}"><span>หักสะสม ${sPct}%</span><span>${+c.s>0?'-':''}${fmt2(c.s)}</span></div>${dedLines}<div class="slip-line slip-net"><span>จ่ายสุทธิ (บาท)</span><span>${fmt2(c.p)}</span></div><div class="slip-line slip-cum" style="margin-top:6px"><span>สะสมปี ${yrBE} ถึงครั้งนี้</span><span>${fmt2(c.cumSav)}</span></div><div class="slip-note">${esc(c.nt||'อื่น ๆ / หมายเหตุ')}</div></div></div>`;
       html+=`<div class="slip-page"><div class="slip-portrait">${card}</div></div>`;
     }
   });
