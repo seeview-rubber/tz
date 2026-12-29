@@ -65,7 +65,8 @@ th{background:#e8f5e9;text-align:center}
 .slip-line{display:flex;justify-content:space-between;padding:5px 0;font-size:15px}
 .slip-net{font-weight:bold;font-size:16px;padding-top:8px}
 .slip-note{border:1px solid #999;min-height:110px;flex:1;padding:8px;margin-top:12px;font-size:14px;color:#444}
-.slip-w .slip-hdr{background:#234a31}
+.slip-w .slip-hdr{background:#fff;color:#1d5232;border:2px solid #1d5232;border-radius:14px;margin:12px 14px 0}
+.slip-w .slip-date{color:#1c2b22;font-size:.85em;font-weight:normal;margin-top:2px}
 .slip-w .slip-line{align-items:center;border-bottom:1px solid #e3e9e5}
 .slip-w .slip-line span:first-child{color:#52635a}
 .slip-w .slip-line span:last-child{font-weight:600;font-variant-numeric:tabular-nums}
@@ -1335,7 +1336,7 @@ function init(){
   let curMo=$('dMoSel').value;
   $('dMoSel').innerHTML=`<option value="all">ทุกเดือน</option>`+MF.map((m,i)=>`<option value="${i}">${m}</option>`).join('');
   let nowMo=new Date(Date.now()+7*3600000).getMonth();
-  $('dMoSel').value=curMo!==""?curMo:nowMo;calc(0);
+  $('dMoSel').value=curMo!==""?curMo:nowMo;calc(1);
 }
 
 document.addEventListener('keydown',e=>{
@@ -1791,7 +1792,7 @@ function renderSlipPreview(){
       }else if(+c.dedAmt>0){
         dedLines=`<div class="slip-line slip-ded"><span>${esc(c.dedLabel||'หักอื่นๆ')}</span><span>-${fmt2(c.dedAmt)}</span></div>`;
       }
-      let card=`<div class="slip-card slip-w"><div class="slip-hdr">ใบจ่ายเงินขายขี้ยางก้อน</div><div class="slip-body">${plotHtml}<div class="slip-sub">${fmtThaiDate(c.d,false)}</div><div class="slip-name">${esc(c.name)}</div><div class="slip-line"><span>น้ำหนัก (กก.)</span><span>${c.w.toLocaleString()}</span></div><div class="slip-line"><span>ราคา (บาท/กก.)</span><span>${fmt2(c.pr)}</span></div><div class="slip-line"><span>ยอดขาย (บาท)</span><span>${fmt2(c.t)}</span></div><div class="slip-line"><span>ส่วนแบ่ง ${wPct}%</span><span>${fmt2(c.i)}</span></div><div class="slip-line${+c.s>0?' slip-ded':''}"><span>หักสะสม ${sPct}%</span><span>${+c.s>0?'-':''}${fmt2(c.s)}</span></div>${dedLines}<div class="slip-line slip-net"><span>จ่ายสุทธิ (บาท)</span><span>${fmt2(c.p)}</span></div><div class="slip-line slip-cum" style="margin-top:6px"><span>สะสมปี ${yrBE} ถึงครั้งนี้</span><span>${fmt2(c.cumSav)}</span></div><div class="slip-note">${esc(c.nt||'อื่น ๆ / หมายเหตุ')}</div></div></div>`;
+      let card=`<div class="slip-card slip-w"><div class="slip-hdr">ใบจ่ายเงินขายขี้ยางก้อน<div class="slip-date">${fmtThaiDate(c.d,false)}</div></div><div class="slip-body">${plotHtml}<div class="slip-name">${esc(c.name)}</div><div class="slip-line"><span>น้ำหนัก (กก.)</span><span>${c.w.toLocaleString()}</span></div><div class="slip-line"><span>ราคา (บาท/กก.)</span><span>${fmt2(c.pr)}</span></div><div class="slip-line"><span>ยอดขาย (บาท)</span><span>${fmt2(c.t)}</span></div><div class="slip-line"><span>ส่วนแบ่ง ${wPct}%</span><span>${fmt2(c.i)}</span></div><div class="slip-line${+c.s>0?' slip-ded':''}"><span>หักสะสม ${sPct}%</span><span>${+c.s>0?'-':''}${fmt2(c.s)}</span></div>${dedLines}<div class="slip-line slip-net"><span>จ่ายสุทธิ (บาท)</span><span>${fmt2(c.p)}</span></div><div class="slip-line slip-cum" style="margin-top:6px"><span>สะสมปี ${yrBE} ถึงครั้งนี้</span><span>${fmt2(c.cumSav)}</span></div><div class="slip-note">${esc(c.nt||'อื่น ๆ / หมายเหตุ')}</div></div></div>`;
       html+=`<div class="slip-page"><div class="slip-portrait">${card}</div></div>`;
     }
   });
@@ -1954,70 +1955,6 @@ if(isSessionValid()){(async()=>{
   if(!isViewerMode()&&ls.getItem('rbAdminOpen')==='1')showAdminPanel();
   if(isViewerMode())tab(5);
 })();}else{updatePinLockUI();}
-</script>
-<style>
-#kp{position:fixed;left:50%;bottom:0;transform:translateX(-50%);width:min(420px,100%);box-sizing:border-box;z-index:200000;display:none;grid-template-columns:repeat(3,1fr);gap:7px;padding:8px 8px calc(8px + env(safe-area-inset-bottom,0px));background:#d1d5db;border-radius:12px 12px 0 0;user-select:none;-webkit-user-select:none;touch-action:none}
-#kp button{all:unset;box-sizing:border-box;height:54px;text-align:center;font-size:26px;background:#fff;color:#000;border-radius:6px;box-shadow:0 1px 0 #898a8d}
-#kp button:active{background:#b3b8c1}
-#kp .done{grid-column:1/-1;height:44px;font-size:18px;background:#007aff;color:#fff}
-@media print{#kp{display:none!important}}
-</style>
-<script>
-(function(){
-  const isPad=/iPad/.test(navigator.userAgent)||(/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1);
-  if(!isPad)return;
-  const pad=document.createElement('div');pad.id='kp';
-  pad.innerHTML=['1','2','3','4','5','6','7','8','9','.','0','⌫','เสร็จ'].map(k=>`<button type="button" data-k="${k}"${k==='เสร็จ'?' class="done"':''}>${k}</button>`).join('');
-  document.body.appendChild(pad);
-  let cur=null,wasNumber=false,changed=false;
-  function prep(el){
-    if(!el||el.tagName!=='INPUT')return;
-    const m=el.getAttribute('inputmode');
-    if(m==='none')return;
-    el.dataset.kp=(el.type==='number'||m==='numeric'||m==='decimal')?(m||'decimal'):'';
-    if(el.dataset.kp)el.setAttribute('inputmode','none');
-  }
-  const prepAll=()=>document.querySelectorAll('input').forEach(prep);
-  prepAll();
-  new MutationObserver(()=>{prepAll();if(cur&&!cur.isConnected)close();}).observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['inputmode']});
-  function close(){
-    const el=cur;if(!el)return;
-    cur=null;pad.style.display='none';document.body.style.paddingBottom='';
-    if(wasNumber){el.value=el.value.replace(/\.$/,'');el.type='number';}
-    if(changed)el.dispatchEvent(new Event('change',{bubbles:true}));
-  }
-  document.addEventListener('focusin',e=>{
-    const el=e.target;prep(el);
-    if(el===cur||!el.dataset||!el.dataset.kp||el.readOnly)return;
-    close();cur=el;changed=false;
-    wasNumber=el.type==='number';
-    if(wasNumber){const v=el.value;el.type='text';el.value=v;el.setSelectionRange(v.length,v.length);}
-    pad.querySelector('[data-k="."]').style.visibility=el.dataset.kp==='decimal'?'visible':'hidden';
-    pad.style.display='grid';
-    document.body.style.paddingBottom=pad.offsetHeight+'px';
-    setTimeout(()=>el.scrollIntoView({block:'center',behavior:'smooth'}),50);
-  });
-  document.addEventListener('focusout',e=>{if(e.target===cur)close();});
-  ['touchstart','mousedown'].forEach(t=>pad.addEventListener(t,e=>e.preventDefault(),{passive:false}));
-  pad.addEventListener('pointerdown',e=>{
-    e.preventDefault();
-    const k=e.target.dataset.k,el=cur;if(!k||!el)return;
-    if(k==='เสร็จ'){
-      ['keydown','keyup'].forEach(t=>el.dispatchEvent(new KeyboardEvent(t,{key:'Enter',bubbles:true})));
-      el.blur();close();return;
-    }
-    let s=el.selectionStart,d=el.selectionEnd;const v=el.value;
-    if(s==null)s=d=v.length;
-    if(k==='⌫'){if(s===d)s=Math.max(0,s-1);el.setRangeText('',s,d,'end');}
-    else{
-      if(k==='.'&&(v.slice(0,s)+v.slice(d)).includes('.'))return;
-      if(el.maxLength>0&&v.length-(d-s)>=el.maxLength)return;
-      el.setRangeText(k,s,d,'end');
-    }
-    changed=true;
-    el.dispatchEvent(new Event('input',{bubbles:true}));
-  });
-})();
 </script>
 </body>
 </html>
