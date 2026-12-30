@@ -391,6 +391,7 @@ th{background:#e8f5e9;text-align:center}
 </div>
 <div id="slipChkList" style="margin-top:10px"></div>
 <button type="button" id="btnPdf" class="bg" onclick="saveSlipPdf()">📥 ปุ่มพิมพ์ / บันทึก PDF</button>
+<button type="button" id="btnImg" class="bb" onclick="saveSlipImg()">🖼️ บันทึกเป็นรูปภาพ</button>
 <hr style="margin:15px 0;border:1px dashed #ccc">
 </div>
 <div id="slipPreview"></div>
@@ -1627,6 +1628,43 @@ async function delLog(idx,fromTab,dateStr){
   if(fromTab===5){renderDaily();if(dateStr&&H.some(x=>x.d===dateStr))showDayDetail(dateStr);}
   else renderPerson();
   await alertC("ลบรายการเรียบร้อยแล้ว");
+}
+function loadH2C(){
+  if(window.html2canvas)return Promise.resolve();
+  return new Promise((ok,no)=>{let t=document.createElement('script');t.src='https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js';t.onload=ok;t.onerror=()=>{t.remove();no();};document.head.appendChild(t);});
+}
+async function saveSlipImg(){
+  let cards=[...$('slipPreview').querySelectorAll('.slip-page .slip-card')];
+  if(!cards.length)return await alertC("กรุณาติ๊กเลือกอย่างน้อย 1 รายการครับ");
+  let btn=$('btnImg'),label=btn.textContent,box=document.createElement('div'),files=[];
+  btn.disabled=true;btn.textContent='⏳ กำลังสร้างรูป...';
+  box.style.cssText='position:fixed;left:-10000px;top:0;width:640px;background:#fff';
+  try{
+    await loadH2C();
+    await document.fonts?.ready;
+    document.body.appendChild(box);
+    let d=$('prDateSel').value;
+    for(let i=0;i<cards.length;i++){
+      let c=cards[i].cloneNode(true);box.replaceChildren(c);
+      let cv=await html2canvas(c,{scale:2,backgroundColor:'#fff',windowWidth:800});
+      let blob=await new Promise(r=>cv.toBlob(r,'image/png'));
+      if(!blob)throw 0;
+      let who=(c.querySelector('.slip-name')?.textContent||'สรุปยอด').replace(/[\\/:*?"<>|]/g,'_');
+      files.push(new File([blob],`${d}_${i+1}_${who}.png`,{type:'image/png'}));
+    }
+  }catch(e){
+    return await alertC("สร้างรูปไม่สำเร็จ กรุณาเชื่อมต่ออินเทอร์เน็ตแล้วลองใหม่ครับ");
+  }finally{box.remove();btn.disabled=false;btn.textContent=label;}
+  if(!await cfm(`สร้างรูปแล้ว ${files.length} รูป`,'บันทึกลงเครื่อง'))return;
+  if(/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)&&navigator.canShare?.({files})){
+    try{await navigator.share({files});return;}catch(e){if(e.name==='AbortError')return;}
+  }
+  for(let f of files){
+    let a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;
+    document.body.appendChild(a);a.click();a.remove();
+    setTimeout(()=>URL.revokeObjectURL(a.href),60000);
+    await new Promise(r=>setTimeout(r,300));
+  }
 }
 async function saveSlipPdf(){
   if(!$('slipPreview').querySelector('.slip-page'))return await alertC("กรุณาติ๊กเลือกอย่างน้อย 1 รายการครับ");
