@@ -620,7 +620,8 @@ function formatLastSeen(last,now){
   let diffMin=Math.floor(diffSec/60);
   if(diffMin<60)return`${dt} (${diffMin} นาทีที่แล้ว)`;
   let days=Math.floor(diffSec/86400);
-  return days>0?`${dt} (ไม่ได้ใช้งาน ${days} วัน)`:`${dt} (วันนี้)`;
+  if(days>0)return`${dt} (ไม่ได้ใช้งาน ${days} วัน)`;
+  return `${dt} (${Math.floor(diffSec/3600)} ชม. ที่แล้ว)`;
 }
 function updateDeviceTimes(){
   if($('adminPanel')?.classList.contains('hide'))return;
