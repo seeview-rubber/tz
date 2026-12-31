@@ -1326,9 +1326,10 @@ function fillPersonDropdown(){
 }
 function fillYears(){
   let yrs=[...new Set(getH().map(x=>new Date(x.d).getFullYear()).filter(y=>!isNaN(y)))].sort((a,b)=>b-a);
-  if(!yrs.length)yrs=[new Date().getFullYear()];
+  let nowY=new Date(Date.now()+7*3600000).getUTCFullYear();if(!yrs.includes(nowY)){yrs.push(nowY);yrs.sort((a,b)=>b-a);}
   let opts=yrs.map(y=>`<option value="${y}">พ.ศ. ${y+543}</option>`).join('')+`<option value="all">รวมทุกปี</option>`;
-  [$('yrSel'),$('pYrSel'),$('dYrSel')].forEach(el=>{let c=el.value;el.innerHTML=opts;if(c)el.value=c;});
+  let newYear=fillYears.last&&fillYears.last!==nowY;fillYears.last=nowY;
+  [$('yrSel'),$('pYrSel'),$('dYrSel')].forEach(el=>{let c=newYear?String(nowY):el.value;el.innerHTML=opts;if(c)el.value=c;});
 }
 function getBaseSav(i){let W=getW(),H=getH(),b=+W[i].s||0;return(editIdx>=0&&H[editIdx]?.wid===W[i].id)?Math.max(0,b-H[editIdx].s):b;}
 let DED_ITEMS=[];
