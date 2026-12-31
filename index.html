@@ -1324,6 +1324,15 @@ function fillPersonDropdown(){
   $('wHistSel').innerHTML=opts;
   if(cur&&[...$('wHistSel').options].some(o=>o.value===cur))$('wHistSel').value=cur;
 }
+// ยอดสะสมถึงรายการนี้ = คงเหลือปัจจุบัน + ที่จ่ายออกหลังรายการนี้ - ที่หักสะสมหลังรายการนี้
+function cumAt(H,w,x,idx){
+  let mine=H.map((h,i)=>({h,i})).filter(o=>o.h.wid===x.wid);
+  let after=o=>o.h.d>x.d||(o.h.d===x.d&&o.i>idx);
+  if(!w)return mine.filter(o=>!after(o)).reduce((a,o)=>a+(+o.h.s||0),0);
+  let paid=(w.pays||[]).filter(p=>x.rid&&p.k?p.k.includes(x.rid):x.d<=p.d).reduce((a,p)=>a+p.amt,0);
+  let later=mine.filter(after).reduce((a,o)=>a+(+o.h.s||0),0);
+  return Math.max(0,Math.round(((+w.s||0)+paid-later)*100)/100);
+}
 function fillYears(){
   let yrs=[...new Set(getH().map(x=>new Date(x.d).getFullYear()).filter(y=>!isNaN(y)))].sort((a,b)=>b-a);
   let nowY=new Date(Date.now()+7*3600000).getUTCFullYear();if(!yrs.includes(nowY)){yrs.push(nowY);yrs.sort((a,b)=>b-a);}
@@ -1531,6 +1540,7 @@ async function paySav(i){
   if(payAmt>curS)return showIosAlert(`ยอดจ่ายเกินยอดสะสมคงเหลือ (${curS.toLocaleString()} บาท)`);
   let remS=Math.round((curS-payAmt)*100)/100;
   if(!await cfm(`ยืนยันจ่ายเงินสะสมให้ "${w.n}"\n• จ่ายออก: ${payAmt.toLocaleString()} บาท\n• สะสมคงเหลือใหม่: ${remS.toLocaleString()} บาท`))return;
+  w.pays=(w.pays||[]).concat({d:new Date(Date.now()+7*3600000).toISOString().slice(0,10),amt:payAmt,k:getH().filter(h=>h.wid===w.id).map(h=>h.rid)});
   w.s=remS;markEditRid('w_'+w.id);
   addActLog(`💸 [${getCurPlot().name}] จ่ายเงินสะสมให้ ${w.n}: ${payAmt.toLocaleString()} บาท (คงเหลือ ${remS.toLocaleString()} บาท)`);
   saveAllData();init();renderWList();
@@ -1740,7 +1750,7 @@ function renderSlipList(){
   H.forEach((x,idx)=>{
     if(x.d===d){
       let w=W.find(w=>w.id===x.wid),yr=d.slice(0,4);
-      let cumSav=H.filter((h,hi)=>h.wid===x.wid&&h.d.startsWith(yr)&&(h.d<d||(h.d===d&&hi<=idx))).reduce((a,b)=>a+b.s,0);
+      let cumSav=cumAt(H,w,x,idx);
       curSlipItems.push({...x,idx,name:w?w.n:(stripNum(x.wn)||`คนงาน ${x.wid}`),cumSav});
     }
   });
@@ -1789,7 +1799,7 @@ function renderSlipPreview(){
       }else if(+c.dedAmt>0){
         dedLines=`<div class="slip-line slip-ded"><span>${esc(c.dedLabel||'หักอื่นๆ')}</span><span>-${fmt2(c.dedAmt)}</span></div>`;
       }
-      let card=`<div class="slip-card slip-w"><div class="slip-hdr">ใบจ่ายเงินขายขี้ยางก้อน</div><div class="slip-body">${plotHtml}<div class="slip-sub">${fmtThaiDate(c.d,false)}</div><div class="slip-name">${esc(c.name)}</div><div class="slip-line"><span>น้ำหนัก (กก.)</span><span>${c.w.toLocaleString()}</span></div><div class="slip-line"><span>ราคา (บาท/กก.)</span><span>${fmt2(c.pr)}</span></div><div class="slip-line"><span>ยอดขาย (บาท)</span><span>${fmt2(c.t)}</span></div><div class="slip-line"><span>ส่วนแบ่ง ${wPct}%</span><span>${fmt2(c.i)}</span></div><div class="slip-line${+c.s>0?' slip-ded':''}"><span>หักสะสม ${sPct}%</span><span>${+c.s>0?'-':''}${fmt2(c.s)}</span></div>${dedLines}<div class="slip-line slip-net"><span>จ่ายสุทธิ (บาท)</span><span>${fmt2(c.p)}</span></div><div class="slip-line slip-cum" style="margin-top:6px"><span>สะสมปี ${yrBE} ถึงครั้งนี้</span><span>${fmt2(c.cumSav)}</span></div><div class="slip-note">${esc(c.nt||'อื่น ๆ / หมายเหตุ')}</div></div></div>`;
+      let card=`<div class="slip-card slip-w"><div class="slip-hdr">ใบจ่ายเงินขายขี้ยางก้อน</div><div class="slip-body">${plotHtml}<div class="slip-sub">${fmtThaiDate(c.d,false)}</div><div class="slip-name">${esc(c.name)}</div><div class="slip-line"><span>น้ำหนัก (กก.)</span><span>${c.w.toLocaleString()}</span></div><div class="slip-line"><span>ราคา (บาท/กก.)</span><span>${fmt2(c.pr)}</span></div><div class="slip-line"><span>ยอดขาย (บาท)</span><span>${fmt2(c.t)}</span></div><div class="slip-line"><span>ส่วนแบ่ง ${wPct}%</span><span>${fmt2(c.i)}</span></div><div class="slip-line${+c.s>0?' slip-ded':''}"><span>หักสะสม ${sPct}%</span><span>${+c.s>0?'-':''}${fmt2(c.s)}</span></div>${dedLines}<div class="slip-line slip-net"><span>จ่ายสุทธิ (บาท)</span><span>${fmt2(c.p)}</span></div><div class="slip-line slip-cum" style="margin-top:6px"><span>ยอดสะสมถึงครั้งนี้</span><span>${fmt2(c.cumSav)}</span></div><div class="slip-note">${esc(c.nt||'อื่น ๆ / หมายเหตุ')}</div></div></div>`;
       html+=`<div class="slip-page"><div class="slip-portrait">${card}</div></div>`;
     }
   });
