@@ -1495,10 +1495,10 @@ function ovCardsFor(y,m,compact){
     let months=[];for(let k=5;k>=0;k--){let d=new Date(Date.UTC(+y,+m-k,1));months.push({y:d.getUTCFullYear(),m:d.getUTCMonth()});}
     o.vals=months.map(x=>sum(H.filter(h=>(h.d||'').startsWith(x.y+'-'+String(x.m+1).padStart(2,'0')))));
     let isNow=today.slice(0,7)===y+'-'+String(+m+1).padStart(2,'0');
-    Object.assign(o,{heroLbl:`ยอดขายเดือน${mn} ${yb}`,badge:ovBadge(o.vals[5],o.vals[4],'เดือนก่อน'),avgLbl:isNow?'ราคาเฉลี่ยเดือนนี้':`ราคาเฉลี่ยเดือน${mn}`,savPUnit:isNow?'บาท (หักสะสมเดือนนี้)':`บาท (หักสะสมเดือน${mn})`,topTitle:isNow?'ได้ยางมากสุดเดือนนี้':`ได้ยางมากสุดเดือน${mn}`,emptyTxt:isNow?'ยังไม่มีรายการขายเดือนนี้':'ไม่มีรายการขายในเดือนนี้',barTitle:'ยอดขาย 6 เดือนล่าสุด',labels:months.map(x=>M[x.m]),curIdx:5});
+    Object.assign(o,{heroLbl:`ยอดขายเดือน${mn} ${yb}`,badge:'',avgLbl:isNow?'ราคาเฉลี่ยเดือนนี้':`ราคาเฉลี่ยเดือน${mn}`,savPUnit:isNow?'บาท (หักสะสมเดือนนี้)':`บาท (หักสะสมเดือน${mn})`,topTitle:isNow?'ได้ยางมากสุดเดือนนี้':`ได้ยางมากสุดเดือน${mn}`,emptyTxt:isNow?'ยังไม่มีรายการขายเดือนนี้':'ไม่มีรายการขายในเดือนนี้',barTitle:'ยอดขาย 6 เดือนล่าสุด',labels:months.map(x=>M[x.m]),curIdx:5});
   }else if(!allY){
     let prev=sum(H.filter(h=>(h.d||'').slice(0,4)==String(+y-1)));
-    Object.assign(o,{heroLbl:`ยอดขายปี พ.ศ. ${yb}`,badge:ovBadge(st.tot,prev,'ปีก่อน'),avgLbl:'ราคาเฉลี่ยทั้งปี',savPUnit:'บาท (หักสะสมทั้งปี)',topTitle:'ได้ยางมากสุดปีนี้',vals:v12(),curIdx:y===today.slice(0,4)?+today.slice(5,7)-1:-1});
+    Object.assign(o,{heroLbl:`ยอดขายปี พ.ศ. ${yb}`,badge:'',avgLbl:'ราคาเฉลี่ยทั้งปี',savPUnit:'บาท (หักสะสมทั้งปี)',topTitle:'ได้ยางมากสุดปีนี้',vals:v12(),curIdx:y===today.slice(0,4)?+today.slice(5,7)-1:-1});
   }else if(allM){
     Object.assign(o,{heroLbl:'ยอดขายรวมทุกปี',avgLbl:'ราคาเฉลี่ยรวม',savPUnit:'บาท (หักสะสมทุกปี)',topTitle:'ได้ยางมากสุดตลอดมา',vals:v12()});
   }else{
