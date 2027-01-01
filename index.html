@@ -183,6 +183,12 @@ th{background:#e8f5e9;text-align:center}
   .cfm-ok.single{color:#64b5f6}
   .cfm-box input{background:#1c1c1e!important;color:#f2f2f7!important;border:1px solid #636366!important;color-scheme:dark}
 }
+.w-total{background:#1b5e20;color:#fff;border-radius:12px;padding:14px;margin-bottom:10px}.w-total b{font-size:30px}
+.w-head{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:32px}
+summary.w-head{cursor:pointer;list-style:none}summary.w-head::-webkit-details-marker{display:none}
+.w-name{flex:1;min-width:0;font-weight:bold;font-size:17px;overflow-wrap:anywhere}.w-sav{font-weight:bold;font-size:19px;color:#0d47a1;white-space:nowrap}
+details[open] .w-arrow{transform:rotate(180deg)}details[open]>summary{margin-bottom:8px}
+button.w-del{background:#fff;color:#b71c1c;border:1.5px solid #e0b4b4}
 </style>
 </head>
 <body>
@@ -270,8 +276,10 @@ th{background:#e8f5e9;text-align:center}
 <h2 id="p2Title">💰 จัดการรายชื่อ/สะสม</h2>
 <div id="wList"></div>
 <div id="wManageBtns">
-<button type="button" class="bb" onclick="addW()">➕ เพิ่มคนงานใหม่</button>
-<button type="button" class="bo" onclick="showDeletedW()">♻️ ดึงคนงานเก่าที่ลบกลับมา</button>
+<div class="g2">
+<button type="button" class="bb" onclick="addW()">➕ เพิ่มคนงาน</button>
+<button type="button" class="bo" onclick="showDeletedW()">♻️ กู้คนงานที่ลบ</button>
+</div>
 <div id="delWBox"></div>
 <button type="button" class="bg" onclick="saveW()">💾 บันทึกการแก้ไขทั้งหมด</button>
 </div>
@@ -1543,12 +1551,15 @@ function savPending(){
   if(!savUnlocked||!getW().some((x,i)=>{let b=$('es'+i);return b&&uncomma(b.value)!==Math.round((+x.s||0)*100)/100;}))return false;
   showIosAlert('แก้ยอดสะสมค้างไว้ กรุณากด "บันทึกการแก้ไขทั้งหมด" ก่อนครับ');return true;
 }
+var openW=new Set();
 function renderWList(){
-  let vw=isViewerMode();
-  $('wList').innerHTML=getW().map((x,i)=>{
-    let savVal=Math.round((+x.s||0)*100)/100;
-    if(vw)return`<div class="w-card"><div class="row" style="border:0;padding:2px 0"><b style="font-size:18px;color:#1b5e20">👤 ${esc(x.n)}</b><span style="font-size:16px;color:#0d47a1">สะสม: <b>${savVal.toLocaleString()} บ.</b></span></div></div>`;
-    return`<div class="w-card"><div class="w-top"><input id="en${i}" value="${esc(x.n)}" placeholder="ชื่อคนงาน"><button type="button" class="br" style="margin:0;padding:8px" onclick="delW(${i})">🗑️ ลบ</button></div><label style="font-size:15px;margin:2px 0">ยอดสะสมคงเหลือ (บาท)</label><div style="display:flex;gap:6px;align-items:center"><input type="text" inputmode="decimal" autocomplete="off" id="es${i}" class="yel" value="${savVal.toLocaleString('en-US',{maximumFractionDigits:2})}" oninput="fmtSavInp(this)"><button type="button" class="bo" style="width:auto;margin:0;padding:10px 12px;white-space:nowrap" onclick="paySav(${i})">💸 จ่ายสะสม</button></div></div>`;
+  let vw=isViewerMode(),W=getW();
+  const f=v=>(Math.round((+v||0)*100)/100).toLocaleString('en-US',{maximumFractionDigits:2});
+  let total=`<div class="w-total"><div>ยอดสะสมรวม ${W.length} คน</div><b>${f(W.reduce((a,x)=>a+(+x.s||0),0))} บาท</b></div>`;
+  $('wList').innerHTML=total+W.map((x,i)=>{
+    let head=`<span class="w-name">👤 ${esc(x.n)}</span><span class="w-sav">${f(x.s)} บ.</span>`;
+    if(vw)return`<div class="w-card w-head">${head}</div>`;
+    return`<details class="w-card" ${openW.has(x.id)?'open':''} ontoggle="this.open?openW.add(${+x.id}):openW.delete(${+x.id})"><summary class="w-head">${head}<span class="w-arrow">▾</span></summary><label>ชื่อคนงาน</label><input id="en${i}" value="${esc(x.n)}" placeholder="ชื่อคนงาน"><label>ยอดสะสมคงเหลือ (บาท)</label><input type="text" inputmode="decimal" autocomplete="off" id="es${i}" class="yel" value="${f(x.s)}" oninput="fmtSavInp(this)"><button type="button" class="bo" onclick="paySav(${i})">💸 จ่ายสะสม</button><button type="button" class="w-del" onclick="delW(${i})">🗑️ ลบคนงาน</button></details>`;
   }).join('');
   applySavLock();
 }
