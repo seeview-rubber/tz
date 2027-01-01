@@ -1349,7 +1349,7 @@ function fillYears(){
   let newYear=fillYears.last&&fillYears.last!==nowY;fillYears.last=nowY;
   [$('yrSel'),$('pYrSel'),$('dYrSel')].forEach(el=>{let c=newYear?String(nowY):el.value;el.innerHTML=opts;if(c)el.value=c;});
 }
-function getBaseSav(i){let W=getW(),H=getH(),b=+W[i].s||0;return(editIdx>=0&&H[editIdx]?.wid===W[i].id)?Math.max(0,b-H[editIdx].s):b;}
+function getBaseSav(i){let W=getW(),H=getH(),b=+W[i].s||0;return(editIdx>=0&&H[editIdx]?.wid===W[i].id)?Math.round((b-H[editIdx].s)*100)/100:b;}
 let DED_ITEMS=[];
 function renderDedList(){
   let box=$('dedList');if(!box)return;
@@ -1379,7 +1379,7 @@ function calc(man){
   let newS=Math.round((base+sav)*100)/100;
   S={tot,inc,sav,ded,net,newS};
   $('vTot').innerText=tot.toLocaleString()+" บ.";$('vInc').innerText=inc.toLocaleString()+" บ.";
-  $('vNet').innerText=net.toLocaleString()+" บ.";$('vNet').style.color=net<0?'#c62828':'';$('vOld').innerText=base.toLocaleString();
+  $('vNet').innerText=net.toLocaleString()+" บ.";$('vNet').style.color=net<0?'#c62828':'';$('vOld').innerText=(noW?0:+getW()[i].s||0).toLocaleString();
   $('vNew').innerText=newS.toLocaleString()+" บ.";
 }
 function checkEntry(f){
@@ -1412,6 +1412,8 @@ async function save(){
   
   if(editIdx>=0){
     let old=H[editIdx],oldW=W.find(w=>w.id===old.wid),rt=editFromTab||4,rd=$('dt').value;
+    let moved=oldW&&oldW.id!==W[i].id;
+    if(S.newS<0||(moved&&(+oldW.s||0)<(+old.s||0)))return showIosAlert('บันทึกไม่ได้ครับ ยอดหักสะสมของรายการนี้ถูกจ่ายออกไปแล้ว การแก้ครั้งนี้จะทำให้ยอดสะสมคงเหลือติดลบ');
     let diffs=[];
     if(old.d!==rec.d)diffs.push(`วันที่ ${fmtThaiDate(old.d,true)} -> ${fmtThaiDate(rec.d,true)}`);
     if(old.wn!==rec.wn)diffs.push(`คนงาน ${old.wn} -> ${rec.wn}`);
@@ -1421,7 +1423,7 @@ async function save(){
     if((+old.dedAmt||0)!==dAmt)diffs.push(`หักอื่นๆ ${(+old.dedAmt||0).toLocaleString()} -> ${dAmt.toLocaleString()} บาท`);
     if(+old.p!==+rec.p)diffs.push(`สุทธิ ${(+old.p).toLocaleString()} -> ${rec.p.toLocaleString()} บาท`);
     let diffTxt=diffs.length?` (${diffs.join(', ')})`:"";
-    if(oldW&&oldW.id!==W[i].id){oldW.s=Math.max(0,(+oldW.s||0)-old.s);markEditRid('w_'+oldW.id);}
+    if(oldW&&oldW.id!==W[i].id){oldW.s=Math.round(((+oldW.s||0)-old.s)*100)/100;markEditRid('w_'+oldW.id);}
     W[i].s=S.newS;H[editIdx]=rec;markEditRid(rid);markEditRid('w_'+W[i].id);
     addActLog(`✏️ [${pName}] แก้ไขยอด ${fmtThaiDate(rec.d,true)} ของ ${rec.wn}${diffTxt}`);
     saveAllData();
@@ -1658,7 +1660,8 @@ async function delLog(idx,fromTab,dateStr){
   let H=getH(),item=H[idx];
   if(!item||!await cfmD(`ยืนยันการลบรายการ ${fmtThaiDate(item.d,true)}?`))return;
   let wObj=getW().find(w=>w.id===item.wid);
-  if(wObj){wObj.s=Math.max(0,(+wObj.s||0)-item.s);markEditRid('w_'+wObj.id);}
+  if(wObj&&(+wObj.s||0)<(+item.s||0))return await alertC('ลบไม่ได้ครับ ยอดหักสะสมของรายการนี้ถูกจ่ายออกไปแล้ว การลบจะทำให้ยอดสะสมคงเหลือติดลบ');
+  if(wObj){wObj.s=Math.round(((+wObj.s||0)-item.s)*100)/100;markEditRid('w_'+wObj.id);}
   if(item.rid)markDelRid(item.rid);
   let delExtra=item.nt?`, ${item.nt}`:((+item.dedAmt>0)?`, หักอื่นๆ ${(+item.dedAmt).toLocaleString()} บ.`:"");
   let delDetail=`(นน. ${(+item.w).toLocaleString()} กก., ราคา ${item.pr} บ., สะสม ${(+item.s).toLocaleString()} บ.${delExtra}, สุทธิ ${(+item.p).toLocaleString()} บาท)`;
