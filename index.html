@@ -292,6 +292,11 @@ th{background:#e8f5e9;text-align:center}
 <button type="button" class="bk" style="font-size:13px" onclick="clearActLogs()">🗑️ ล้างประวัติการแก้ไข</button>
 </div>
 <div class="admin-sec">
+<h3>💰 ยอดสะสมคนงาน</h3>
+<button type="button" class="bo" id="btnSavLock" style="font-size:14px;margin-top:0" onclick="toggleSavLock()">🔓 ปลดล็อกแก้ไขยอดสะสม</button>
+<div style="font-size:12px;color:#546e7a;margin-top:6px">* แก้ได้ทุกคน จนกว่าจะล็อกหรือปิดแอดมิน แก้แล้วกดบันทึกการแก้ไขด้วย</div>
+</div>
+<div class="admin-sec">
 <h3>🚀 อัปเดตทุกเครื่อง</h3>
 <button type="button" class="bo" style="font-size:14px;margin-top:0" onclick="forceUpdateAll()">📢 บังคับรีเฟรชทุกเครื่อง</button>
 <div style="font-size:12px;color:#546e7a;margin-top:6px">* กดหลังอัปไฟล์ขึ้นโฮสต์แล้ว</div>
@@ -1519,6 +1524,19 @@ function renderYearCards(yy){
   let box=$('yrCards');if(!box)return;
   box.innerHTML=ovCardsFor(yy,'all',true);
 }
+let savUnlocked=false;
+function applySavLock(){
+  document.querySelectorAll('#wList input[id^="es"]').forEach(el=>{el.readOnly=!savUnlocked;el.style.opacity=savUnlocked?'1':'.6';});
+  let b=$('btnSavLock');if(b)b.innerText=savUnlocked?'🔒 ล็อกยอดสะสม':'🔓 ปลดล็อกแก้ไขยอดสะสม';
+}
+function toggleSavLock(){
+  if(isViewerMode()||$('adminPanel').classList.contains('hide'))return;
+  syncWInputs();savUnlocked=!savUnlocked;renderWList();
+}
+function savPending(){
+  if(!savUnlocked||!getW().some((x,i)=>{let b=$('es'+i);return b&&uncomma(b.value)!==Math.round((+x.s||0)*100)/100;}))return false;
+  showIosAlert('แก้ยอดสะสมค้างไว้ กรุณากด "บันทึกการแก้ไขทั้งหมด" ก่อนครับ');return true;
+}
 function renderWList(){
   let vw=isViewerMode();
   $('wList').innerHTML=getW().map((x,i)=>{
@@ -1526,9 +1544,10 @@ function renderWList(){
     if(vw)return`<div class="w-card"><div class="row" style="border:0;padding:2px 0"><b style="font-size:18px;color:#1b5e20">👤 ${esc(x.n)}</b><span style="font-size:16px;color:#0d47a1">สะสม: <b>${savVal.toLocaleString()} บ.</b></span></div></div>`;
     return`<div class="w-card"><div class="w-top"><input id="en${i}" value="${esc(x.n)}" placeholder="ชื่อคนงาน"><button type="button" class="br" style="margin:0;padding:8px" onclick="delW(${i})">🗑️ ลบ</button></div><label style="font-size:15px;margin:2px 0">ยอดสะสมคงเหลือ (บาท)</label><div style="display:flex;gap:6px;align-items:center"><input type="text" inputmode="decimal" autocomplete="off" id="es${i}" class="yel" value="${savVal.toLocaleString('en-US',{maximumFractionDigits:2})}" oninput="fmtSavInp(this)"><button type="button" class="bo" style="width:auto;margin:0;padding:10px 12px;white-space:nowrap" onclick="paySav(${i})">💸 จ่ายสะสม</button></div></div>`;
   }).join('');
+  applySavLock();
 }
 async function paySav(i){
-  if(isViewerMode())return;
+  if(isViewerMode()||savPending())return;
   syncWInputs();
   let W=getW(),w=W[i];if(!w)return;
   let curS=Math.round((+w.s||0)*100)/100;
@@ -1546,9 +1565,10 @@ async function paySav(i){
   saveAllData();init();renderWList();
   showIosAlert(`จ่ายเงินสะสมให้ ${w.n}\nจำนวน ${payAmt.toLocaleString()} บาท เรียบร้อย!\n(คงเหลือ ${remS.toLocaleString()} บาท)`);
 }
-function syncWInputs(){getW().forEach((x,i)=>{let a=$('en'+i),b=$('es'+i);if(a)x.n=stripNum(a.value)||a.value;if(b)x.s=uncomma(b.value)||0;});}
-function addW(){if(isViewerMode())return;syncWInputs();let W=getW(),c=W.length+1,nm=`คนงาน ${c}`;while(W.some(x=>x.n.toLowerCase()===nm.toLowerCase()))nm=`คนงาน ${++c}`;W.push({id:Date.now(),n:nm,s:0});renderWList();}
+function syncWInputs(){getW().forEach((x,i)=>{let a=$('en'+i),b=$('es'+i);if(a)x.n=stripNum(a.value)||a.value;});}
+function addW(){if(isViewerMode()||savPending())return;syncWInputs();let W=getW(),c=W.length+1,nm=`คนงาน ${c}`;while(W.some(x=>x.n.toLowerCase()===nm.toLowerCase()))nm=`คนงาน ${++c}`;W.push({id:Date.now(),n:nm,s:0});renderWList();}
 async function delW(i){
+  if(savPending())return;
   if(isViewerMode())return;
   let W=getW();if(W.length<=1)return await alertC("ต้องมีคนงานอย่างน้อย 1 คน");
   if(await cfmD(`ยืนยันการลบ "${W[i].n}"?`)){
@@ -1563,6 +1583,7 @@ function showDeletedW(){
   $('delWBox').innerHTML=list.length?`<div class="detail-box">`+list.map(d=>`<div class="row" style="border:0"><span><b>${esc(d.n)}</b> (สะสม ${d.s.toLocaleString()} บ.)</span><button type="button" class="bg" style="width:auto;margin:0;padding:6px 12px" onclick="restoreOldW(${d.id})">ดึงกลับ</button></div>`).join('')+`</div>`:`<p style="color:#666;text-align:center;margin:8px 0">ไม่มีคนงานที่ลบไปแล้ว</p>`;
 }
 async function restoreOldW(wid){
+  if(savPending())return;
   if(isViewerMode())return;
   syncWInputs();let W=getW(),nm="คนงานเก่า",sav=0;
   getH().forEach(x=>{if(x.wid===wid){nm=x.wn||nm;sav+=x.s;}});
@@ -1572,18 +1593,19 @@ async function restoreOldW(wid){
 }
 async function saveW(){
   if(isViewerMode())return;
-  let W=getW(),H=getH(),seen=new Set(),ids=new Set(W.map(x=>x.id)),changes=[];
+  let W=getW(),H=getH(),seen=new Set(),ids=new Set(W.map(x=>x.id)),changes=[],newS=[];
   for(let i=0;i<W.length;i++){
-    let nm=stripNum($('en'+i)?.value||W[i].n),ns=uncomma($('es'+i)?.value),os=+W[i].s||0;
+    let nm=stripNum($('en'+i)?.value||W[i].n),os=+W[i].s||0,ns=savUnlocked?uncomma($('es'+i)?.value):os;
     if(!nm)return await alertC("กรุณากรอกชื่อให้ครบครับ");
-    if(!isFinite(ns)||ns<0)return await alertC(`ยอดสะสมของ "${nm}" ต้องเป็นตัวเลขที่ไม่ติดลบครับ`);
+    if(savUnlocked&&(!isFinite(ns)||ns<0))return await alertC(`ยอดสะสมของ "${nm}" ต้องเป็นตัวเลขที่ไม่ติดลบครับ`);
     let low=nm.toLowerCase();if(seen.has(low))return await alertC(`ชื่อ "${nm}" ซ้ำกันครับ`);
     if(H.some(h=>!ids.has(h.wid)&&stripNum(h.wn).toLowerCase()===low))return await alertC(`ชื่อ "${nm}" ซ้ำประวัติเก่า!`);
     if(W[i].n!==nm){changes.push(`ชื่อ ${W[i].n} -> ${nm}`);markEditRid('w_'+W[i].id);}
     if(os!==ns){changes.push(`ยอดสะสม ${nm}: ${os.toLocaleString()} -> ${ns.toLocaleString()} บาท`);markEditRid('w_'+W[i].id);}
-    seen.add(low);
+    seen.add(low);newS[i]=ns;
   }
   if(changes.length)addActLog(`💰 [${getCurPlot().name}] แก้ไข: `+changes.join(', '));
+  if(savUnlocked)W.forEach((x,i)=>x.s=newS[i]);
   syncWInputs();saveAllData();init();renderWList();await alertC("บันทึกการแก้ไขแล้ว!");
 }
 function renderYear(){
@@ -1831,7 +1853,7 @@ function showAdminPanel(){
   actShow=30;devShow=15;
   requestAnimationFrame(()=>setTimeout(()=>{renderPlotSelector();refreshActLogs();},0));
 }
-function closeAdminPanel(){$('adminPanel').classList.add('hide');$('btnAdminToggle').classList.remove('hide');$('bkBox').value="";try{ls.removeItem('rbAdminOpen');}catch(e){}}
+function closeAdminPanel(){if(savUnlocked){syncWInputs();savUnlocked=false;renderWList();}$('adminPanel').classList.add('hide');$('btnAdminToggle').classList.remove('hide');$('bkBox').value="";try{ls.removeItem('rbAdminOpen');}catch(e){}}
 async function forceUpdateAll(){
   if(!await cfm("⚠️ ยืนยันส่งสัญญาณอัปเดตไปยังทุกเครื่อง?\n(อัปไฟล์ขึ้นโฮสต์แล้ว)"))return;
   let newVer='v_'+Date.now();APP_VER=newVer;ls.setItem('rbAppVer',newVer);
