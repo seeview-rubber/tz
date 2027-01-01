@@ -183,7 +183,7 @@ th{background:#e8f5e9;text-align:center}
   .cfm-ok.single{color:#64b5f6}
   .cfm-box input{background:#1c1c1e!important;color:#f2f2f7!important;border:1px solid #636366!important;color-scheme:dark}
 }
-.w-total{background:#e8f5e9;color:#1b5e20;border-radius:12px;padding:14px;margin-bottom:10px}.w-total b{font-size:30px}
+.w-total{background:#e8f5e9;color:#1b5e20;border-radius:16px;padding:14px;margin-bottom:12px;font-size:15px}.w-total b{display:block;font-size:25px;line-height:1.2}.w-total b span{font-size:15px}
 .w-head{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:32px}
 summary.w-head{cursor:pointer;list-style:none}summary.w-head::-webkit-details-marker{display:none}
 .w-name{flex:1;min-width:0;font-weight:bold;font-size:17px;overflow-wrap:anywhere}.w-sav{font-weight:bold;font-size:19px;color:#0d47a1;white-space:nowrap}
@@ -1555,7 +1555,7 @@ var openW=new Set();
 function renderWList(){
   let vw=isViewerMode(),W=getW();
   const f=v=>(Math.round((+v||0)*100)/100).toLocaleString('en-US',{maximumFractionDigits:2});
-  let total=`<div class="w-total"><div>ยอดสะสมรวม ${W.length} คน</div><b>${f(W.reduce((a,x)=>a+(+x.s||0),0))} บาท</b></div>`;
+  let total=`<div class="w-total"><div>ยอดสะสมรวม ${W.length} คน</div><b>${f(W.reduce((a,x)=>a+(+x.s||0),0))} <span>บาท</span></b></div>`;
   $('wList').innerHTML=total+W.map((x,i)=>{
     let head=`<span class="w-name">👤 ${esc(x.n)}</span><span class="w-sav">${f(x.s)} บ.</span>`;
     if(vw)return`<div class="w-card w-head">${head}</div>`;
