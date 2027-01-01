@@ -308,9 +308,10 @@ th{background:#e8f5e9;text-align:center}
 <input type="text" id="renamePlotInp" style="font-size:16px;padding:8px" placeholder="ชื่อแปลง">
 <button type="button" class="bg" style="width:auto;margin:0;padding:8px 12px;white-space:nowrap" onclick="renameCurPlot()">💾 บันทึกชื่อ</button>
 </div>
-<div class="g2" style="margin-top:8px">
-<button type="button" class="bb" style="margin:0;font-size:14px" onclick="addNewPlot()">➕ เพิ่มแปลงใหม่</button>
-<button type="button" class="bk" style="margin:0;font-size:14px" onclick="hideCurPlot()">👁️‍🗨️ ซ่อนแปลงนี้</button>
+<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:8px">
+<button type="button" class="bb" style="margin:0;width:100%;padding:8px 4px;font-size:13px" onclick="addNewPlot()">➕ เพิ่มแปลง</button>
+<button type="button" class="bk" style="margin:0;width:100%;padding:8px 4px;font-size:13px" onclick="hideCurPlot()">👁️‍🗨️ ซ่อนแปลงนี้</button>
+<button type="button" class="bk" id="btnAdvPlot" style="margin:0;width:100%;padding:8px 4px;font-size:13px" onclick="toggleAdvPlot()"></button>
 </div>
 <button type="button" class="br" style="font-size:14px;margin-top:6px" onclick="deleteCurPlot()">🗑️ ลบแปลงนี้ถาวร</button>
 <div id="hiddenPlotsBox" style="margin-top:8px"></div>
@@ -956,8 +957,8 @@ function normPlots(arr){
   return arr.map((p,idx)=>({
     id:String(p.id||('plot_'+(idx+1))),
     name:String(p.name||('แปลงที่ '+(idx+1))),
-    hidden:!!p.hidden,
-    W:(p.W&&p.W.length?p.W:[{id:Date.now()+idx,n:"คนงาน 1",s:0}]).map((x,i)=>({id:num(x.id)||(i+1),n:String(stripNum(x.n)||x.n||''),s:+x.s||0})),
+    hidden:!!p.hidden,adv:!!p.adv,
+    W:(p.W&&p.W.length?p.W:[{id:Date.now()+idx,n:"คนงาน 1",s:0}]).map((x,i)=>({id:num(x.id)||(i+1),n:String(stripNum(x.n)||x.n||''),s:+x.s||0,...(Array.isArray(x.pays)?{pays:x.pays}:{})})),
     H:(p.H||[]).map((x,hi)=>({...x,rid:String(x.rid||('r_'+x.d+'_'+x.wid+'_'+x.w+'_'+hi)),nt:String(x.nt||""),wn:String(stripNum(x.wn)||x.wn||""),
       d:dstr(x.d),wid:num(x.wid),w:num(x.w),pr:num(x.pr),t:num(x.t),i:num(x.i),s:num(x.s),p:num(x.p),dedAmt:num(x.dedAmt),...(x.wp!=null?{wp:num(x.wp)}:{}),...(x.sp!=null?{sp:num(x.sp)}:{}),
       ...(Array.isArray(x.dedList)?{dedList:x.dedList.map(d=>({type:String(d&&d.type||''),label:String(d&&d.label||''),amt:num(d&&d.amt)}))}:{})}))
@@ -976,7 +977,9 @@ function loadPlots(){
 }
 
 let PLOTS=loadPlots();
-const getActivePlots=()=>{let act=PLOTS.filter(p=>!p.hidden);return act.length?act:PLOTS;};
+const advOpen=()=>!document.getElementById('adminPanel').classList.contains('hide');
+const getActivePlots=()=>{let act=PLOTS.filter(p=>!p.hidden&&(!p.adv||advOpen()));if(act.length)return act;let pub=PLOTS.filter(p=>!p.adv);return pub.length?pub:PLOTS;};
+const hasOtherPublic=id=>PLOTS.some(p=>p.id!==id&&!p.hidden&&!p.adv);
 let curPlotId=ls.getItem('rbCurPlotId')||getActivePlots()[0].id;
 if(!getActivePlots().some(p=>p.id===curPlotId))curPlotId=getActivePlots()[0].id;
 const getCurPlot=()=>PLOTS.find(x=>x.id===curPlotId)||(curPlotId=getActivePlots()[0].id,getActivePlots()[0]);
@@ -1010,7 +1013,7 @@ function mergeCloudPlots(cloudArr){
     if(delPids.has(cp.id))return;
     let lp=PLOTS.find(p=>p.id===cp.id);
     if(!lp){finalPlots.push(cp);return;}
-    if(editPids.has(cp.id)){cp.name=lp.name;cp.hidden=lp.hidden;}
+    if(editPids.has(cp.id)){cp.name=lp.name;cp.hidden=lp.hidden;cp.adv=lp.adv;}
     let cMap=new Map(cp.H.map(x=>[x.rid,x])),lMap=new Map(lp.H.map(x=>[x.rid,x])),mergedH=[];
     cp.H.forEach(ch=>{
       if(delRids.has(ch.rid))return;
@@ -1046,8 +1049,9 @@ function renderPlotSelector(){
   let act=getActivePlots();
   if(!act.some(p=>p.id===curPlotId)){curPlotId=act[0].id;ls.setItem('rbCurPlotId',curPlotId);}
   $('plotBar').classList.toggle('hide',act.length<=1);
-  $('plotSel').innerHTML=act.map(p=>`<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('');
+  $('plotSel').innerHTML=act.map(p=>`<option value="${esc(p.id)}">${p.adv?'🔐 ':''}${esc(p.name)}</option>`).join('');
   $('plotSel').value=curPlotId;
+  $('btnAdvPlot').innerText=getCurPlot().adv?'👁️ ให้ทุกคนเห็น':'🔐 เฉพาะแอดมิน';
   $('renamePlotInp').value=getCurPlot().name;
   $('admPlotName').innerText=getCurPlot().name;
   renderHiddenPlots();
@@ -1853,7 +1857,8 @@ function showAdminPanel(){
   actShow=30;devShow=15;
   requestAnimationFrame(()=>setTimeout(()=>{renderPlotSelector();refreshActLogs();},0));
 }
-function closeAdminPanel(){if(savUnlocked){syncWInputs();savUnlocked=false;renderWList();}$('adminPanel').classList.add('hide');$('btnAdminToggle').classList.remove('hide');$('bkBox').value="";try{ls.removeItem('rbAdminOpen');}catch(e){}}
+function closeAdminPanel(){let wasOpen=advOpen();if(savUnlocked){syncWInputs();savUnlocked=false;renderWList();}$('adminPanel').classList.add('hide');$('btnAdminToggle').classList.remove('hide');$('bkBox').value="";try{ls.removeItem('rbAdminOpen');}catch(e){}
+  if(wasOpen){if(getCurPlot().adv){$('wSel').value='';$('wt').value='';switchPlot(getActivePlots()[0].id);}else renderPlotSelector();}}
 async function forceUpdateAll(){
   if(!await cfm("⚠️ ยืนยันส่งสัญญาณอัปเดตไปยังทุกเครื่อง?\n(อัปไฟล์ขึ้นโฮสต์แล้ว)"))return;
   let newVer='v_'+Date.now();APP_VER=newVer;ls.setItem('rbAppVer',newVer);
@@ -1890,8 +1895,14 @@ async function addNewPlot(){
   let newPids=JSON.parse(ls.getItem('rbNewPids')||'[]');newPids.push(np.id);ls.setItem('rbNewPids',JSON.stringify(newPids));
   PLOTS.push(np);curPlotId=np.id;addActLog(`➕ เพิ่มแปลงใหม่ "${nm}"`);saveAllData();switchPlot(curPlotId);await alertC(`เพิ่ม "${nm}" แล้ว`);
 }
+async function toggleAdvPlot(){
+  let p=getCurPlot(),on=!p.adv;
+  if(on&&!hasOtherPublic(p.id))return await alertC("ต้องเหลือแปลงที่ทุกคนเห็นได้อย่างน้อย 1 แปลงครับ");
+  if(!await cfm(on?`🔐 ให้แปลง "${p.name}" แสดงเฉพาะตอนเปิดตั้งค่าขั้นสูง?`:`👁️ ให้ทุกคนเห็นแปลง "${p.name}"?`))return;
+  p.adv=on;markEditPid(p.id);addActLog(`${on?'🔐 จำกัดการแสดง':'👁️ เปิดให้ทุกคนเห็น'}แปลง "${p.name}"`);saveAllData();renderPlotSelector();
+}
 async function hideCurPlot(){
-  let act=getActivePlots();if(act.length<=1)return await alertC("ต้องเหลือแปลงที่ใช้งานอย่างน้อย 1 แปลงครับ");
+  if(!hasOtherPublic(curPlotId))return await alertC("ต้องเหลือแปลงที่ทุกคนเห็นได้อย่างน้อย 1 แปลงครับ");
   let curP=getCurPlot();if(!await cfm(`👁️‍🗨️ ซ่อนแปลง "${curP.name}" ชั่วคราว?\n(ข้อมูลยังอยู่ครบ กู้คืนได้)`))return;
   curP.hidden=true;markEditPid(curP.id);addActLog(`👁️‍🗨️ ซ่อนแปลง "${curP.name}"`);
   curPlotId=getActivePlots()[0].id;saveAllData();switchPlot(curPlotId);await alertC(`ซ่อน "${curP.name}" เรียบร้อย`);
@@ -1902,6 +1913,7 @@ async function unhidePlot(pid){
 }
 async function deleteCurPlot(){
   if(PLOTS.length<=1)return await alertC("ต้องมีอย่างน้อย 1 แปลงครับ");
+  if(!hasOtherPublic(curPlotId))return await alertC("ต้องเหลือแปลงที่ทุกคนเห็นได้อย่างน้อย 1 แปลงครับ");
   let curP=getCurPlot();if(!await cfmD(`⚠️ ยืนยันลบแปลง "${curP.name}"?`)||!await cfmD(`ยืนยันสุดท้าย: ลบถาวร?`))return;
   addActLog(`🗑️ ลบแปลง "${curP.name}"`);PLOTS=PLOTS.filter(p=>p.id!==curPlotId);curPlotId=getActivePlots()[0].id;
   let delPids=JSON.parse(ls.getItem('rbDelPids')||'[]');if(!delPids.includes(curP.id))delPids.push(curP.id);
