@@ -966,6 +966,7 @@ function normPlots(arr){
     id:String(p.id||('plot_'+(idx+1))),
     name:String(p.name||('แปลงที่ '+(idx+1))),
     hidden:!!p.hidden,adv:!!p.adv,
+    ...(Array.isArray(p.dedHidden)&&p.dedHidden.length?{dedHidden:p.dedHidden.map(x=>({n:String(x&&x.n||''),h:x&&x.h?1:0,t:num(x&&x.t)}))}:{}),
     W:(p.W&&p.W.length?p.W:[{id:Date.now()+idx,n:"คนงาน 1",s:0}]).map((x,i)=>({id:num(x.id)||(i+1),n:String(stripNum(x.n)||x.n||''),s:+x.s||0,...(Array.isArray(x.pays)?{pays:x.pays}:{})})),
     H:(p.H||[]).map((x,hi)=>({...x,rid:String(x.rid||('r_'+x.d+'_'+x.wid+'_'+x.w+'_'+hi)),nt:String(x.nt||""),wn:String(stripNum(x.wn)||x.wn||""),
       d:dstr(x.d),wid:num(x.wid),w:num(x.w),pr:num(x.pr),t:num(x.t),i:num(x.i),s:num(x.s),p:num(x.p),dedAmt:num(x.dedAmt),...(x.wp!=null?{wp:num(x.wp)}:{}),...(x.sp!=null?{sp:num(x.sp)}:{}),
@@ -1037,6 +1038,7 @@ function mergeCloudPlots(cloudArr){
       }
     });
     cp.H=mergedH;
+    if(cp.dedHidden||lp.dedHidden)cp.dedHidden=mergeDedHidden(cp.dedHidden,lp.dedHidden);
     cp.W=cp.W.filter(cw=>!delWids.has(cw.id)).map(cw=>{
       let lw=lp.W.find(w=>w.id===cw.id);
       return lw&&editRids.has('w_'+cw.id)?lw:cw;
@@ -1363,7 +1365,7 @@ function renderDedList(){
   let box=$('dedList');if(!box)return;
   box.innerHTML=DED_ITEMS.map((item,idx)=>{
     let isCustom=item.type==='custom';
-    return`<div style="border:1px solid #ef9a9a;background:#fff5f5;padding:8px;border-radius:8px;margin-bottom:6px"><div style="display:grid;grid-template-columns:minmax(0,1fr) 110px 38px;gap:5px;align-items:center"><select style="font-size:15px;padding:8px" onchange="updDedType(${idx},this.value)"><option value="หักค่าปุ๋ย" ${item.type==='หักค่าปุ๋ย'?'selected':''}>หักค่าปุ๋ย</option><option value="หักค่าน้ำกรด" ${item.type==='หักค่าน้ำกรด'?'selected':''}>หักค่าน้ำกรด</option><option value="หักเบิกเงิน" ${item.type==='หักเบิกเงิน'?'selected':''}>หักเบิกเงิน</option><option value="หักค่าไฟ" ${item.type==='หักค่าไฟ'?'selected':''}>หักค่าไฟ</option><option value="หักค่าตำรวจ" ${item.type==='หักค่าตำรวจ'?'selected':''}>หักค่าตำรวจ</option><option value="หักค่ามีด" ${item.type==='หักค่ามีด'?'selected':''}>หักค่ามีด</option><option value="custom" ${isCustom?'selected':''}>✏️ พิมพ์ระบุเอง...</option></select><input type="number" inputmode="decimal" class="yel" style="font-size:16px;padding:8px" value="${item.amt||''}" placeholder="บาท" oninput="updDedAmt(${idx},this.value)"><button type="button" class="br" style="margin:0;padding:8px 0;font-size:14px" onclick="delDedRow(${idx})">✕</button></div>${isCustom?`<input type="text" id="dedCust_${idx}" style="margin-top:6px;font-size:15px;padding:8px;background:#fff;border-color:#e53935;color:#b71c1c" value="${esc(item.custom||'')}" placeholder="พิมพ์ชื่อรายการ เช่น เบิกล่วงหน้า" oninput="updDedCust(${idx},this.value)">`:''}</div>`;
+    return`<div style="border:1px solid #ef9a9a;background:#fff5f5;padding:8px;border-radius:8px;margin-bottom:6px"><div style="display:grid;grid-template-columns:minmax(0,1fr) 110px 38px;gap:5px;align-items:center"><select style="font-size:15px;padding:8px" onchange="updDedType(${idx},this.value)"><option value="หักค่าปุ๋ย" ${item.type==='หักค่าปุ๋ย'?'selected':''}>หักค่าปุ๋ย</option><option value="หักค่าน้ำกรด" ${item.type==='หักค่าน้ำกรด'?'selected':''}>หักค่าน้ำกรด</option><option value="หักเบิกเงิน" ${item.type==='หักเบิกเงิน'?'selected':''}>หักเบิกเงิน</option><option value="หักค่าไฟ" ${item.type==='หักค่าไฟ'?'selected':''}>หักค่าไฟ</option><option value="หักค่าตำรวจ" ${item.type==='หักค่าตำรวจ'?'selected':''}>หักค่าตำรวจ</option><option value="หักค่ามีด" ${item.type==='หักค่ามีด'?'selected':''}>หักค่ามีด</option><option value="custom" ${isCustom?'selected':''}>✏️ พิมพ์ระบุเอง...</option></select><input type="number" inputmode="decimal" class="yel" style="font-size:16px;padding:8px" value="${item.amt||''}" placeholder="บาท" oninput="updDedAmt(${idx},this.value)"><button type="button" class="br" style="margin:0;padding:8px 0;font-size:14px" onclick="delDedRow(${idx})">✕</button></div>${isCustom?`<input type="text" id="dedCust_${idx}" style="margin-top:6px;font-size:15px;padding:8px;background:#fff;border-color:#e53935;color:#b71c1c" value="${esc(item.custom||'')}" placeholder="พิมพ์ชื่อรายการ เช่น เบิกล่วงหน้า" autocomplete="off" oninput="updDedCust(${idx},this.value);showDedHist(${idx})" onfocus="showDedHist(${idx})" onclick="showDedHist(${idx})" onblur="hideDedHist(${idx})"><div id="dedHist_${idx}" class="hide" onmousedown="event.preventDefault()" style="margin-top:4px;background:#fff;border:1px solid #ef9a9a;border-radius:8px;max-height:200px;overflow-y:auto"></div>`:''}</div>`;
   }).join('');
 }
 function addDedRow(type='หักค่าปุ๋ย',amt='',custom=''){DED_ITEMS.push({type,amt,custom});renderDedList();if(type==='custom')setTimeout(()=>$(`dedCust_${DED_ITEMS.length-1}`)?.focus(),50);calc(1);}
@@ -1371,6 +1373,36 @@ function delDedRow(idx){DED_ITEMS.splice(idx,1);renderDedList();calc(1);}
 function updDedType(idx,val){DED_ITEMS[idx].type=val;renderDedList();if(val==='custom')setTimeout(()=>$(`dedCust_${idx}`)?.focus(),50);calc(1);}
 function updDedCust(idx,val){DED_ITEMS[idx].custom=val;}
 function updDedAmt(idx,val){DED_ITEMS[idx].amt=Math.max(0,+val||0);calc(1);}
+
+const dedHidden=()=>(getCurPlot().dedHidden||[]).filter(x=>x.h).map(x=>x.n);
+function setDedHidden(names,h){
+  if(!names.length)return;
+  let p=getCurPlot();
+  p.dedHidden=mergeDedHidden(p.dedHidden,names.map(n=>({n,h,t:Date.now()})));
+}
+function mergeDedHidden(a,b){
+  let m=new Map();[...(a||[]),...(b||[])].forEach(x=>{let o=m.get(x.n);if(!o||x.t>=o.t)m.set(x.n,x);});
+  return[...m.values()];
+}
+function dedHistory(){
+  let hidden=new Set(dedHidden()),recs=[...getH()].sort((a,b)=>String(b.d).localeCompare(String(a.d))),names=new Set();
+  recs.forEach(h=>(h.dedList||[]).forEach(x=>{let n=String(x.label||'').trim();if(x.type==='custom'&&n&&n!=='หักอื่นๆ'&&!hidden.has(n))names.add(n);}));
+  return[...names];
+}
+function showDedHist(idx){
+  let box=$(`dedHist_${idx}`),item=DED_ITEMS[idx];if(!box||!item)return;
+  let all=dedHistory(),q=String(item.custom||'').trim().toLowerCase();
+  let list=all.includes(String(item.custom||'').trim())?all:all.filter(n=>n.toLowerCase().includes(q));
+  box.innerHTML=list.map(n=>`<div style="display:flex;align-items:center;border-bottom:1px solid #ffebee"><button type="button" style="flex:1;width:auto;min-width:0;margin:0;padding:10px;background:none;color:#b71c1c;font-size:15px;text-align:left" onclick="pickDedHist(${idx},${jsArg(n)})">${esc(n)}</button><button type="button" aria-label="ลบออกจากประวัติ" style="width:44px;flex:none;margin:0;padding:10px 0;background:none;color:#757575;font-size:16px" onclick="delDedHist(${idx},${jsArg(n)})">✕</button></div>`).join('');
+  box.classList.toggle('hide',!list.length);
+}
+function hideDedHist(idx){$(`dedHist_${idx}`)?.classList.add('hide');}
+function pickDedHist(idx,name){DED_ITEMS[idx].custom=name;let inp=$(`dedCust_${idx}`);inp.value=name;inp.blur();hideDedHist(idx);}
+function delDedHist(idx,name){if(isViewerMode())return;setDedHidden([name],1);saveAllData();showDedHist(idx);}
+function restoreDedHist(list,old){
+  let had=new Set((old||[]).map(x=>x.label)),hidden=new Set(dedHidden());
+  setDedHidden([...new Set(list.map(x=>x.label).filter(n=>hidden.has(n)&&!had.has(n)))],0);
+}
 
 function calc(man){
   let i=+$('wSel').value||0,noW=$('wSel').value==="";
@@ -1432,13 +1464,13 @@ async function save(){
     if(+old.p!==+rec.p)diffs.push(`สุทธิ ${(+old.p).toLocaleString()} -> ${rec.p.toLocaleString()} บาท`);
     let diffTxt=diffs.length?` (${diffs.join(', ')})`:"";
     if(oldW&&oldW.id!==W[i].id){oldW.s=Math.round(((+oldW.s||0)-old.s)*100)/100;markEditRid('w_'+oldW.id);}
-    W[i].s=S.newS;H[editIdx]=rec;markEditRid(rid);markEditRid('w_'+W[i].id);
+    restoreDedHist(cleanDeds,old.dedList);W[i].s=S.newS;H[editIdx]=rec;markEditRid(rid);markEditRid('w_'+W[i].id);
     addActLog(`✏️ [${pName}] แก้ไขยอด ${fmtThaiDate(rec.d,true)} ของ ${rec.wn}${diffTxt}`);
     saveAllData();
     showIosAlert(`บันทึกการแก้ไขของ ${rec.wn} แล้ว!`,()=>{cancelEdit();tab(rt);if(rt===5)showDayDetail(rd);});
     return;
   }
-  W[i].s=S.newS;H.push(rec);
+  restoreDedHist(cleanDeds);W[i].s=S.newS;H.push(rec);
   let logExtra=noteTxt?`, ${noteTxt}`:"";
   addActLog(`📝 [${pName}] จดขายยาง ${fmtThaiDate(rec.d,true)} ของ ${rec.wn} (นน. ${rec.w.toLocaleString()} กก., ราคา ${rec.pr} บ., สะสม ${rec.s.toLocaleString()} บ.${logExtra}, สุทธิ ${rec.p.toLocaleString()} บาท)`);
   saveAllData();
